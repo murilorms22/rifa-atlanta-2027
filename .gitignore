@@ -1,0 +1,17 @@
+# Dependências e Build
+node_modules
+dist
+dist-ssr
+*.local
+
+# Variáveis de ambiente
+.env
+.env.*
+!.env.example
+
+# Vercel
+.vercel
+
+# Arquivos de sistema e editor
+.DS_Store
+Thumbs.db
