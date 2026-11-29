@@ -4,7 +4,15 @@ export const RIFA_CONFIG = {
   cidade: 'Pelotas/RS',
   valorCota: 10.0,
   totalAtletas: 29,
-  totalNumerosGeral: 870,
+  cotasPorAtleta: 40,
+  totalNumerosGeral: 1160,
+
+  // Editar posteriormente com a data e o horário oficiais do sorteio:
+  dataResultado: '20/12/2026',
+  horarioResultado: '19h00',
+  descricaoBreve:
+    'Toda a arrecadação desta rifa será destinada a custear o transporte e a hospedagem dos atletas do Atlanta Voleibol (Pelotas/RS) na disputa do Campeonato Estadual em Santa Maria. Cada número custa R$ 10,00 e concorre a todos os 11 prêmios abaixo!',
+
   // Lista oficial de prêmios da rifa (basta reordenar os itens caso a ordem do sorteio mude)
   premios: [
     { posicao: '1º Prêmio', descricao: 'Mini Cooler ou Garrafa Térmica' },
@@ -21,9 +29,9 @@ export const RIFA_CONFIG = {
   ],
 };
 
-// Formata todos os números sempre com 3 dígitos (001 a 870)
+// Formata todos os números sempre com 4 dígitos (0001 a 1160)
 export function formatTicketNumber(num) {
-  return String(num).padStart(3, '0');
+  return String(num).padStart(4, '0');
 }
 
 // Formata valor monetário em Real brasileiro (R$ XX,XX)

@@ -14,19 +14,19 @@ export default function PrizesList() {
             key={`${displayPosicao}-${idx}`}
             className={
               isFirst
-                ? 'p-3 rounded-xl bg-gradient-to-br from-orange-500/20 to-slate-950/95 border border-orange-500/60 flex items-start gap-2.5 shadow-sm'
+                ? 'p-3 rounded-xl bg-gradient-to-br from-atlanta-500/25 to-atlanta-950/95 border border-atlanta-400/60 flex items-start gap-2.5 shadow-sm'
                 : isTopThree
-                ? 'p-3 rounded-xl bg-slate-950/90 border border-orange-500/30 flex items-start gap-2.5'
-                : 'p-3 rounded-xl bg-slate-950/75 border border-slate-800 flex items-start gap-2.5'
+                ? 'p-3 rounded-xl bg-atlanta-950/90 border border-atlanta-500/35 flex items-start gap-2.5'
+                : 'p-3 rounded-xl bg-atlanta-950/80 border border-atlanta-700/80 flex items-start gap-2.5'
             }
           >
             <span
               className={`shrink-0 inline-flex items-center justify-center px-2 py-1 rounded-lg text-[11px] font-extrabold ${
                 isFirst
-                  ? 'bg-orange-500 text-slate-950'
+                  ? 'bg-atlanta-400 text-atlanta-950'
                   : isTopThree
-                  ? 'bg-orange-500/15 text-orange-300 border border-orange-500/30'
-                  : 'bg-slate-900 text-slate-300 border border-slate-700/80'
+                  ? 'bg-atlanta-500/20 text-atlanta-300 border border-atlanta-400/35'
+                  : 'bg-atlanta-900 text-slate-200 border border-atlanta-700'
               }`}
             >
               {isFirst ? '🏆 ' : ''}

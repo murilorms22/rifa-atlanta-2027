@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import {
@@ -29,13 +29,41 @@ export default function AthleteControlPage() {
   const [verifyingPin, setVerifyingPin] = useState(false);
   const [pinError, setPinError] = useState('');
 
-  // Estado de vendas: Set de números vendidos + Mapa de comprador por número
-  const [soldNumbersSet, setSoldNumbersSet] = useState(new Set());
-  const [buyersByNumber, setBuyersByNumber] = useState({});
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [saveSuccess, setSaveSuccess] = useState(false);
-  const [saveError, setSaveError] = useState('');
+  // Registros já vendidos salvos no banco: array de { numero, comprador_nome, created_at }
+  const [savedSales, setSavedSales] = useState([]);
+
+  // Lote atual em seleção pelo atleta
+  const [selectedBatchSet, setSelectedBatchSet] = useState(new Set());
+  const [buyerName, setBuyerName] = useState('');
+  const [buyerNameTouched, setBuyerNameTouched] = useState(false);
+
+  // Estados de envio e cancelamento
+  const [savingBatch, setSavingBatch] = useState(false);
+  const [cancelingNumber, setCancelingNumber] = useState(null);
+  const [feedbackSuccess, setFeedbackSuccess] = useState('');
+  const [feedbackError, setFeedbackError] = useState('');
+
+  const fetchSavedSalesForRange = useCallback(async (inicio, fim) => {
+    const { data, error } = await supabase
+      .from('rifas_vendidas')
+      .select('numero, comprador_nome, vendedor_slug, created_at')
+      .gte('numero', inicio)
+      .lte('numero', fim)
+      .order('numero', { ascending: true });
+
+    if (error) throw error;
+
+    const validRows = (data || [])
+      .map((row) => ({
+        numero: Number(row.numero),
+        comprador_nome: String(row.comprador_nome || row.comprador || '').trim(),
+        created_at: row.created_at || null,
+      }))
+      .filter((row) => row.numero >= inicio && row.numero <= fim);
+
+    setSavedSales(validRows);
+    return validRows;
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -48,9 +76,11 @@ export default function AthleteControlPage() {
       setAuthenticatedPin('');
       setPinInput('');
       setPinError('');
-      setHasUnsavedChanges(false);
-      setSaveSuccess(false);
-      setSaveError('');
+      setSelectedBatchSet(new Set());
+      setBuyerName('');
+      setBuyerNameTouched(false);
+      setFeedbackSuccess('');
+      setFeedbackError('');
 
       if (!cleanSlug) {
         setNotFound(true);
@@ -75,34 +105,14 @@ export default function AthleteControlPage() {
           return;
         }
 
-        const { data: rifasData, error: rifasErr } = await supabase
-          .from('rifas_vendidas')
-          .select('numero, comprador_nome, vendedor_slug')
-          .gte('numero', vendData.inicio)
-          .lte('numero', vendData.fim);
-
-        if (rifasErr) throw rifasErr;
+        await fetchSavedSalesForRange(vendData.inicio, vendData.fim);
 
         if (!isMounted) return;
 
         setVendedor(vendData);
         document.title = `Controle de Cotas — ${vendData.nome} | ${RIFA_CONFIG.clube}`;
 
-        const initialSold = new Set();
-        const initialBuyers = {};
-
-        (rifasData || []).forEach((row) => {
-          const num = Number(row.numero);
-          if (num >= vendData.inicio && num <= vendData.fim) {
-            initialSold.add(num);
-            initialBuyers[num] = row.comprador_nome || row.comprador || '';
-          }
-        });
-
-        setSoldNumbersSet(initialSold);
-        setBuyersByNumber(initialBuyers);
-
-        // Verifica se já existe PIN salvo no sessionStorage para este atleta
+        // Verifica se já existe PIN autenticado no sessionStorage para este atleta
         const savedPin = sessionStorage.getItem(getPinSessionKey(cleanSlug));
         if (savedPin) {
           const { data: pinOk, error: rpcErr } = await supabase.rpc(
@@ -139,7 +149,7 @@ export default function AthleteControlPage() {
     return () => {
       isMounted = false;
     };
-  }, [cleanSlug]);
+  }, [cleanSlug, fetchSavedSalesForRange]);
 
   const numbersList = useMemo(() => {
     if (!vendedor) return [];
@@ -150,9 +160,43 @@ export default function AthleteControlPage() {
     return list;
   }, [vendedor]);
 
-  const sortedSoldNumbers = useMemo(() => {
-    return Array.from(soldNumbersSet).sort((a, b) => a - b);
-  }, [soldNumbersSet]);
+  // Conjunto de números já vendidos (bloqueados na grade)
+  const soldNumbersMap = useMemo(() => {
+    const map = new Map();
+    savedSales.forEach((row) => {
+      map.set(row.numero, row.comprador_nome || 'Comprador registrado');
+    });
+    return map;
+  }, [savedSales]);
+
+  // Números selecionados no lote atual ordenados
+  const sortedSelectedBatch = useMemo(() => {
+    return Array.from(selectedBatchSet).sort((a, b) => a - b);
+  }, [selectedBatchSet]);
+
+  // Histórico agrupado por nome do comprador
+  const groupedSalesHistory = useMemo(() => {
+    const groupsMap = new Map();
+
+    savedSales.forEach((row) => {
+      const displayName = row.comprador_nome || 'Sem nome informado';
+      const key = displayName.toLowerCase();
+
+      if (!groupsMap.has(key)) {
+        groupsMap.set(key, {
+          comprador: displayName,
+          numeros: [],
+        });
+      }
+      groupsMap.get(key).numeros.push(row.numero);
+    });
+
+    const groupsArray = Array.from(groupsMap.values());
+    groupsArray.forEach((g) => g.numeros.sort((a, b) => a - b));
+    // Ordena grupos pelo primeiro número vendido
+    groupsArray.sort((a, b) => (a.numeros[0] || 0) - (b.numeros[0] || 0));
+    return groupsArray;
+  }, [savedSales]);
 
   async function handlePinSubmit(e) {
     e.preventDefault();
@@ -196,14 +240,18 @@ export default function AthleteControlPage() {
     setAuthenticatedPin('');
     setPinInput('');
     setIsUnlocked(false);
+    setSelectedBatchSet(new Set());
+    setBuyerName('');
   }
 
-  function handleToggleNumberSold(num) {
-    setSaveSuccess(false);
-    setSaveError('');
-    setHasUnsavedChanges(true);
+  function handleToggleBatchNumber(num) {
+    // Números já vendidos no banco ficam bloqueados na grade
+    if (soldNumbersMap.has(num)) return;
 
-    setSoldNumbersSet((prev) => {
+    setFeedbackSuccess('');
+    setFeedbackError('');
+
+    setSelectedBatchSet((prev) => {
       const next = new Set(prev);
       if (next.has(num)) {
         next.delete(num);
@@ -214,52 +262,91 @@ export default function AthleteControlPage() {
     });
   }
 
-  function handleBuyerNameChange(num, value) {
-    setSaveSuccess(false);
-    setSaveError('');
-    setHasUnsavedChanges(true);
-
-    setBuyersByNumber((prev) => ({
-      ...prev,
-      [num]: value,
-    }));
-  }
-
-  async function handleSaveSales() {
+  async function handleRegisterBatchSale(e) {
+    e.preventDefault();
     if (!vendedor || !authenticatedPin) return;
 
-    setSaving(true);
-    setSaveSuccess(false);
-    setSaveError('');
+    const trimmedBuyer = buyerName.trim();
+    setBuyerNameTouched(true);
 
-    const payloadVendas = sortedSoldNumbers.map((num) => {
-      const nomeComprador = String(buyersByNumber[num] || '').trim();
-      return {
-        numero: num,
-        comprador: nomeComprador,
-        comprador_nome: nomeComprador,
-      };
-    });
+    if (sortedSelectedBatch.length === 0) {
+      setFeedbackError('Selecione pelo menos 1 número disponível na grade.');
+      return;
+    }
+
+    if (!trimmedBuyer) {
+      setFeedbackError('Informe o nome do comprador para registrar a venda.');
+      return;
+    }
+
+    setSavingBatch(true);
+    setFeedbackSuccess('');
+    setFeedbackError('');
 
     try {
-      const { error } = await supabase.rpc('salvar_vendas_vendedor', {
+      const { error } = await supabase.rpc('registrar_venda_lote', {
         p_slug: cleanSlug,
         p_pin: authenticatedPin,
-        p_vendas: payloadVendas,
+        p_numeros: sortedSelectedBatch,
+        p_comprador: trimmedBuyer,
       });
 
       if (error) throw error;
 
-      setHasUnsavedChanges(false);
-      setSaveSuccess(true);
+      // Atualiza os dados buscando novamente em rifas_vendidas
+      await fetchSavedSalesForRange(vendedor.inicio, vendedor.fim);
+
+      // Limpa apenas a seleção atual e o campo nomeComprador
+      setSelectedBatchSet(new Set());
+      setBuyerName('');
+      setBuyerNameTouched(false);
+      setFeedbackSuccess(
+        'Venda registrada com sucesso! Selecione outros números para lançar um novo comprador.'
+      );
     } catch (err) {
-      console.error('Erro ao salvar vendas:', err);
-      setSaveError(
+      console.error('Erro ao registrar lote de venda:', err);
+      setFeedbackError(
         err?.message ||
-          'Erro ao salvar alterações no banco de dados. Verifique seu PIN e tente novamente.'
+          'Não foi possível registrar a venda. Verifique sua conexão e tente novamente.'
       );
     } finally {
-      setSaving(false);
+      setSavingBatch(false);
+    }
+  }
+
+  async function handleCancelSoldNumber(numero, nomeComprador) {
+    if (!vendedor || !authenticatedPin) return;
+
+    const formatted = formatTicketNumber(numero);
+    const confirmed = window.confirm(
+      `Deseja realmente desfazer a baixa do número ${formatted} (comprador: ${nomeComprador}) e deixá-lo disponível novamente?`
+    );
+    if (!confirmed) return;
+
+    setCancelingNumber(numero);
+    setFeedbackSuccess('');
+    setFeedbackError('');
+
+    try {
+      const { error } = await supabase.rpc('cancelar_venda_numero', {
+        p_slug: cleanSlug,
+        p_pin: authenticatedPin,
+        p_numero: numero,
+      });
+
+      if (error) throw error;
+
+      await fetchSavedSalesForRange(vendedor.inicio, vendedor.fim);
+      setFeedbackSuccess(
+        `Baixa do número ${formatted} cancelada com sucesso. O número voltou a ficar disponível.`
+      );
+    } catch (err) {
+      console.error('Erro ao cancelar venda do número:', err);
+      setFeedbackError(
+        err?.message || `Não foi possível cancelar a baixa do número ${formatted}.`
+      );
+    } finally {
+      setCancelingNumber(null);
     }
   }
 
@@ -268,7 +355,7 @@ export default function AthleteControlPage() {
       <div className="min-h-screen flex flex-col pb-24">
         <main className="w-full max-w-4xl mx-auto px-4 pt-5 sm:pt-8 flex-1">
           <Header />
-          <div className="h-64 rounded-2xl bg-slate-900/80 border border-slate-800 animate-pulse" />
+          <div className="h-64 rounded-2xl bg-atlanta-900/80 border border-atlanta-800 animate-pulse" />
         </main>
       </div>
     );
@@ -279,17 +366,18 @@ export default function AthleteControlPage() {
       <div className="min-h-screen flex flex-col pb-12">
         <main className="w-full max-w-4xl mx-auto px-4 pt-5 sm:pt-8 flex-1">
           <Header />
-          <section className="my-6 bg-slate-900/90 border border-orange-500/40 rounded-2xl p-6 sm:p-8 text-center shadow-2xl">
+          <section className="my-6 bg-atlanta-900/90 border border-atlanta-500/40 rounded-2xl p-6 sm:p-8 text-center shadow-2xl">
             <h2 className="font-display italic uppercase text-2xl sm:text-3xl font-extrabold text-white">
               Atleta Não Encontrado
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 mt-2">
-              O endereço <code className="text-orange-400">/{cleanSlug}/controle</code> não corresponde a nenhum atleta cadastrado.
+              O endereço <code className="text-atlanta-400">/{cleanSlug}/controle</code>{' '}
+              não corresponde a nenhum atleta cadastrado.
             </p>
             <div className="mt-6">
               <Link
                 to="/"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-slate-950 font-extrabold text-sm transition"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-atlanta-400 hover:bg-atlanta-500 text-atlanta-950 font-extrabold text-sm transition"
               >
                 Voltar ao Diretório de Atletas
               </Link>
@@ -311,7 +399,7 @@ export default function AthleteControlPage() {
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="mt-4 px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-slate-950 font-extrabold text-xs transition"
+              className="mt-4 px-4 py-2.5 rounded-xl bg-atlanta-400 hover:bg-atlanta-500 text-atlanta-950 font-extrabold text-xs transition"
             >
               Tentar novamente
             </button>
@@ -325,9 +413,13 @@ export default function AthleteControlPage() {
   const rangeStartFormatted = formatTicketNumber(vendedor.inicio);
   const rangeEndFormatted = formatTicketNumber(vendedor.fim);
   const totalCotas = vendedor.fim - vendedor.inicio + 1;
-  const soldCount = soldNumbersSet.size;
+  const soldCount = soldNumbersMap.size;
   const availableCount = Math.max(0, totalCotas - soldCount);
   const totalArrecadado = soldCount * RIFA_CONFIG.valorCota;
+
+  const batchCount = sortedSelectedBatch.length;
+  const batchTotalValue = batchCount * RIFA_CONFIG.valorCota;
+  const isBuyerNameValid = buyerName.trim().length > 0;
 
   // TELA 1: BLOQUEIO POR PIN DE 4 DÍGITOS
   if (!isUnlocked) {
@@ -336,11 +428,11 @@ export default function AthleteControlPage() {
         <main className="w-full max-w-4xl mx-auto px-4 pt-5 sm:pt-8 flex-1">
           <Header />
 
-          <section className="max-w-md mx-auto my-6 bg-slate-900/95 border border-slate-800 rounded-2xl p-6 sm:p-7 shadow-2xl relative overflow-hidden">
-            <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-orange-500 via-amber-400 to-emerald-500" />
+          <section className="max-w-md mx-auto my-6 bg-atlanta-900/95 border border-atlanta-700 rounded-2xl p-6 sm:p-7 shadow-2xl relative overflow-hidden">
+            <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-atlanta-500 via-white/80 to-atlanta-500" />
 
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-12 h-12 rounded-2xl bg-orange-500/15 border border-orange-500/40 text-orange-400 flex items-center justify-center shrink-0">
+              <div className="w-12 h-12 rounded-2xl bg-atlanta-400/15 border border-atlanta-400/40 text-atlanta-400 flex items-center justify-center shrink-0">
                 <svg
                   className="w-6 h-6"
                   fill="none"
@@ -356,7 +448,7 @@ export default function AthleteControlPage() {
                 </svg>
               </div>
               <div>
-                <span className="inline-block text-[11px] font-extrabold uppercase tracking-wider text-orange-400">
+                <span className="inline-block text-[11px] font-extrabold uppercase tracking-wider text-atlanta-400">
                   Painel de Controle do(a) Atleta
                 </span>
                 <h2 className="font-display italic uppercase text-2xl font-extrabold text-white leading-tight">
@@ -395,7 +487,7 @@ export default function AthleteControlPage() {
                     if (pinError) setPinError('');
                   }}
                   placeholder="••••"
-                  className="w-full px-4 py-3.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-orange-500 focus:outline-none text-center text-2xl font-extrabold tracking-[0.5em] text-white placeholder:text-slate-600 transition"
+                  className="w-full px-4 py-3.5 rounded-xl bg-atlanta-950 border border-atlanta-700 focus:border-atlanta-400 focus:outline-none text-center text-2xl font-extrabold tracking-[0.5em] text-white placeholder:text-slate-600 transition"
                 />
               </div>
 
@@ -408,16 +500,16 @@ export default function AthleteControlPage() {
               <button
                 type="submit"
                 disabled={verifyingPin || pinInput.length < 4}
-                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 text-slate-950 font-extrabold text-sm shadow-lg shadow-orange-500/25 transition"
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-atlanta-400 hover:bg-atlanta-500 disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 text-atlanta-950 font-extrabold text-sm shadow-lg shadow-atlanta-400/25 transition"
               >
                 {verifyingPin ? 'Verificando PIN...' : 'Acessar Painel de Baixa'}
               </button>
             </form>
 
-            <div className="mt-5 pt-4 border-t border-slate-800 text-center">
+            <div className="mt-5 pt-4 border-t border-atlanta-800 text-center">
               <Link
                 to={`/${vendedor.slug}`}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-orange-400 transition"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-atlanta-400 transition"
               >
                 <svg
                   className="w-4 h-4"
@@ -443,20 +535,20 @@ export default function AthleteControlPage() {
     );
   }
 
-  // TELA 2: GERENCIAMENTO DE VENDAS DO ATLETA
+  // TELA 2: GERENCIAMENTO DE VENDAS POR LOTE DE COMPRADOR
   return (
-    <div className="min-h-screen flex flex-col pb-36">
+    <div className="min-h-screen flex flex-col pb-16">
       <main className="w-full max-w-4xl mx-auto px-4 pt-5 sm:pt-8 flex-1">
         <Header />
 
-        {/* Cabeçalho do Painel de Controle */}
-        <section className="mb-5 bg-slate-900/95 border-2 border-orange-500/70 rounded-2xl p-4 sm:p-5 shadow-xl relative overflow-hidden">
-          <div className="absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b from-orange-400 via-orange-500 to-amber-500" />
+        {/* Cabeçalho do Painel de Controle + Contadores */}
+        <section className="mb-5 bg-atlanta-900/95 border-2 border-atlanta-400/70 rounded-2xl p-4 sm:p-5 shadow-xl relative overflow-hidden">
+          <div className="absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b from-atlanta-300 via-atlanta-400 to-atlanta-600" />
 
           <div className="flex flex-wrap items-center justify-between gap-3 pl-2">
             <div>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider bg-orange-500/20 text-orange-300 border border-orange-400/40">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider bg-atlanta-400/20 text-atlanta-300 border border-atlanta-400/40">
+                <span className="w-1.5 h-1.5 rounded-full bg-atlanta-400 animate-pulse" />
                 PAINEL DE BAIXA • EQUIPE {String(vendedor.equipe || '').toUpperCase()}
               </span>
               <h2 className="font-display italic uppercase text-2xl sm:text-3xl font-extrabold text-white mt-1">
@@ -464,7 +556,7 @@ export default function AthleteControlPage() {
               </h2>
               <p className="text-xs text-slate-300">
                 Faixa exclusiva:{' '}
-                <strong className="text-orange-400">
+                <strong className="text-atlanta-400">
                   {rangeStartFormatted} a {rangeEndFormatted}
                 </strong>
               </p>
@@ -473,7 +565,7 @@ export default function AthleteControlPage() {
             <div className="flex items-center gap-2 ml-auto">
               <Link
                 to={`/${vendedor.slug}`}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 text-xs font-bold text-orange-400 border border-slate-700 transition"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-atlanta-950 hover:bg-atlanta-800 text-xs font-bold text-atlanta-400 border border-atlanta-700 transition"
               >
                 <span>Ver minha página pública</span>
                 <svg
@@ -495,16 +587,16 @@ export default function AthleteControlPage() {
                 type="button"
                 onClick={handleLogoutPin}
                 title="Bloquear painel"
-                className="px-3 py-2 rounded-xl bg-slate-950/80 hover:bg-rose-950/60 text-xs font-bold text-slate-400 hover:text-rose-300 border border-slate-800 transition"
+                className="px-3 py-2 rounded-xl bg-atlanta-950/80 hover:bg-rose-950/60 text-xs font-bold text-slate-400 hover:text-rose-300 border border-atlanta-800 transition"
               >
                 Sair
               </button>
             </div>
           </div>
 
-          {/* Resumo Rápido: 4 Indicadores */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-4 pt-4 border-t border-slate-800 pl-2">
-            <div className="p-3 rounded-xl bg-slate-950/90 border border-slate-800">
+          {/* Resumo Rápido: 4 Indicadores Dinâmicos */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-4 pt-4 border-t border-atlanta-800 pl-2">
+            <div className="p-3 rounded-xl bg-atlanta-950/90 border border-atlanta-800">
               <span className="block text-[11px] font-medium text-slate-400">
                 Total de cotas
               </span>
@@ -513,26 +605,26 @@ export default function AthleteControlPage() {
               </strong>
             </div>
 
-            <div className="p-3 rounded-xl bg-slate-950/90 border border-emerald-500/30">
+            <div className="p-3 rounded-xl bg-atlanta-950/90 border border-atlanta-500/40">
               <span className="block text-[11px] font-medium text-slate-400">
                 Vendidas (Pagas)
               </span>
-              <strong className="text-xl font-extrabold text-emerald-400">
+              <strong className="text-xl font-extrabold text-atlanta-400">
                 {soldCount}
               </strong>
             </div>
 
-            <div className="p-3 rounded-xl bg-slate-950/90 border border-slate-800">
+            <div className="p-3 rounded-xl bg-atlanta-950/90 border border-atlanta-800">
               <span className="block text-[11px] font-medium text-slate-400">
                 Disponíveis
               </span>
-              <strong className="text-xl font-extrabold text-orange-400">
+              <strong className="text-xl font-extrabold text-slate-200">
                 {availableCount}
               </strong>
             </div>
 
-            <div className="p-3 rounded-xl bg-gradient-to-br from-orange-500/20 to-slate-950 border border-orange-500/40">
-              <span className="block text-[11px] font-medium text-orange-200">
+            <div className="p-3 rounded-xl bg-gradient-to-br from-atlanta-500/25 to-atlanta-950 border border-atlanta-400/50">
+              <span className="block text-[11px] font-medium text-atlanta-300">
                 Valor arrecadado
               </span>
               <strong className="text-xl font-extrabold text-white">
@@ -542,78 +634,133 @@ export default function AthleteControlPage() {
           </div>
         </section>
 
-        {/* Feedback de salvamento */}
-        {saveSuccess && (
-          <div className="mb-4 p-4 rounded-2xl bg-emerald-950/80 border border-emerald-500/50 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 text-xs sm:text-sm font-bold text-emerald-200">
-              <span className="w-6 h-6 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center font-extrabold">
+        {/* Notificações de Sucesso ou Erro */}
+        {feedbackSuccess && (
+          <div className="mb-4 p-4 rounded-2xl bg-atlanta-900/95 border border-atlanta-400/70 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+            <div className="flex items-center gap-2.5 text-xs sm:text-sm font-bold text-atlanta-300">
+              <span className="w-6 h-6 rounded-full bg-atlanta-400 text-atlanta-950 flex items-center justify-center font-extrabold shrink-0">
                 ✓
               </span>
-              <span>
-                Alterações salvas com sucesso! Sua página pública já está atualizada.
-              </span>
+              <span>{feedbackSuccess}</span>
             </div>
             <Link
               to={`/${vendedor.slug}`}
-              className="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition"
+              className="px-3.5 py-1.5 rounded-xl bg-atlanta-400 hover:bg-atlanta-300 text-atlanta-950 font-extrabold text-xs transition"
             >
               Ver minha página pública
             </Link>
           </div>
         )}
 
-        {saveError && (
+        {feedbackError && (
           <div className="mb-4 p-4 rounded-2xl bg-rose-950/80 border border-rose-500/50 text-xs sm:text-sm font-bold text-rose-200">
-            {saveError}
+            {feedbackError}
           </div>
         )}
 
-        {/* Grade Interativa dos 30 Números */}
-        <section className="mb-6 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+        {/* 1. GRADE INTERATIVA DE 40 NÚMEROS COM 3 ESTADOS VISUAIS CLAROS */}
+        <section className="mb-5 bg-atlanta-900/90 border border-atlanta-700/90 rounded-2xl p-4 sm:p-5 shadow-xl">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-atlanta-800">
             <div>
               <h3 className="text-sm sm:text-base font-extrabold text-white">
-                Toque nos números para marcar ou desmarcar como Vendido (Pago)
+                Selecione os números pagos do comprador atual
               </h3>
-              <p className="text-xs text-slate-400">
-                Após marcar os números vendidos, clique em{' '}
-                <strong className="text-orange-400">Salvar Alterações</strong> na barra
-                inferior.
+              <p className="text-xs text-slate-400 mt-0.5">
+                Toque nos números livres para montar o lote do comprador e informe o nome
+                abaixo para registrar.
               </p>
             </div>
 
-            <div className="flex items-center gap-3 text-xs font-semibold">
-              <span className="inline-flex items-center gap-1.5 text-slate-300">
-                <span className="w-3.5 h-3.5 rounded bg-slate-800 border border-slate-700 inline-block" />
-                Disponível
+            {/* Legenda dos 3 estados */}
+            <div className="flex flex-wrap items-center gap-3 text-xs font-semibold shrink-0">
+              <span className="inline-flex items-center gap-1.5 text-slate-200">
+                <span className="w-3.5 h-3.5 rounded bg-atlanta-800 border border-atlanta-700 inline-block" />
+                Disponível ({availableCount - batchCount})
               </span>
-              <span className="inline-flex items-center gap-1.5 text-emerald-400">
-                <span className="w-3.5 h-3.5 rounded bg-emerald-500 border border-emerald-300 inline-block" />
-                Vendido (Pago)
+              <span className="inline-flex items-center gap-1.5 text-orange-400">
+                <span className="w-3.5 h-3.5 rounded bg-orange-500 border border-orange-300 inline-block shadow-sm shadow-orange-500/50" />
+                Selecionado ({batchCount})
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-atlanta-400">
+                <span className="w-3.5 h-3.5 rounded bg-atlanta-950 border border-atlanta-700 text-[9px] flex items-center justify-center font-extrabold text-atlanta-400">
+                  ✓
+                </span>
+                Já Vendido ({soldCount})
               </span>
             </div>
           </div>
 
-          <div className="grid grid-cols-5 sm:grid-cols-6 md:grid-cols-10 gap-2 sm:gap-2.5">
+          <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2 sm:gap-2.5">
             {numbersList.map((num) => {
-              const isSold = soldNumbersSet.has(num);
+              const isAlreadySold = soldNumbersMap.has(num);
+              const isSelectedForBatch = selectedBatchSet.has(num);
               const formatted = formatTicketNumber(num);
 
+              // Estado 3: JÁ VENDIDO (Salvo no banco — bloqueado na grade com ícone de check)
+              if (isAlreadySold) {
+                const buyer = soldNumbersMap.get(num);
+                return (
+                  <button
+                    key={num}
+                    type="button"
+                    disabled
+                    title={`Vendido para: ${buyer}`}
+                    aria-label={`Número ${formatted} já vendido para ${buyer}`}
+                    className="num-btn relative h-12 sm:h-13 px-1 rounded-xl font-bold text-xs sm:text-sm tracking-tight whitespace-nowrap flex flex-col items-center justify-center select-none border bg-atlanta-950/90 border-atlanta-800/90 text-atlanta-400/75 cursor-not-allowed opacity-75"
+                  >
+                    <span>{formatted}</span>
+                    <span className="inline-flex items-center gap-0.5 text-[9px] font-extrabold uppercase tracking-tight text-atlanta-400">
+                      <svg
+                        className="w-2.5 h-2.5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="3"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M5 13l4 4L19 7"
+                        />
+                      </svg>
+                      <span>Vendido</span>
+                    </span>
+                  </button>
+                );
+              }
+
+              // Estado 2: SELECIONADO PARA ESTE REGISTRO (Laranja #f97316)
+              if (isSelectedForBatch) {
+                return (
+                  <button
+                    key={num}
+                    type="button"
+                    onClick={() => handleToggleBatchNumber(num)}
+                    aria-pressed="true"
+                    aria-label={`Número ${formatted} selecionado para o lote atual`}
+                    className="num-btn relative h-12 sm:h-13 px-1 rounded-xl font-extrabold text-xs sm:text-sm tracking-tight whitespace-nowrap flex flex-col items-center justify-center select-none border bg-orange-500 border-orange-300 text-slate-950 shadow-lg shadow-orange-500/35 scale-105 z-10 cursor-pointer"
+                  >
+                    <span>{formatted}</span>
+                    <span className="text-[9px] font-extrabold uppercase tracking-tight">
+                      No lote
+                    </span>
+                  </button>
+                );
+              }
+
+              // Estado 1: DISPONÍVEL
               return (
                 <button
                   key={num}
                   type="button"
-                  onClick={() => handleToggleNumberSold(num)}
-                  aria-pressed={isSold}
-                  className={
-                    isSold
-                      ? 'num-btn relative h-12 sm:h-13 rounded-xl font-extrabold text-xs sm:text-sm flex flex-col items-center justify-center select-none border bg-emerald-600 border-emerald-300 text-white shadow-md shadow-emerald-600/25 cursor-pointer'
-                      : 'num-btn relative h-12 sm:h-13 rounded-xl font-bold text-xs sm:text-sm flex flex-col items-center justify-center select-none border bg-slate-800/90 border-slate-700 text-slate-200 hover:border-orange-400/70 hover:text-white cursor-pointer'
-                  }
+                  onClick={() => handleToggleBatchNumber(num)}
+                  aria-pressed="false"
+                  aria-label={`Número ${formatted} disponível`}
+                  className="num-btn relative h-12 sm:h-13 px-1 rounded-xl font-bold text-xs sm:text-sm tracking-tight whitespace-nowrap flex flex-col items-center justify-center select-none border bg-atlanta-800/90 border-atlanta-700 text-slate-100 hover:bg-atlanta-700/80 hover:border-orange-400/70 hover:text-white cursor-pointer"
                 >
                   <span>{formatted}</span>
-                  <span className="text-[9px] font-bold uppercase tracking-tight opacity-85">
-                    {isSold ? 'Pago' : 'Livre'}
+                  <span className="text-[9px] font-semibold uppercase tracking-tight text-slate-400">
+                    Livre
                   </span>
                 </button>
               );
@@ -621,64 +768,201 @@ export default function AthleteControlPage() {
           </div>
         </section>
 
-        {/* Lista Resumida de Compradores dos Números Vendidos (Opcional) */}
-        <section className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2 mb-3">
+        {/* 2. FORMULÁRIO ÚNICO POR LOTE DE VENDA (Exibido quando há >= 1 número selecionado) */}
+        {batchCount > 0 && (
+          <section
+            aria-label="Formulário de registro do lote atual"
+            className="mb-6 bg-gradient-to-br from-atlanta-900 via-atlanta-950 to-atlanta-900 border-2 border-orange-500/80 rounded-2xl p-4 sm:p-5 shadow-2xl shadow-orange-950/20"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 mb-4 border-b border-atlanta-800">
+              <div>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-orange-500/20 text-orange-300 border border-orange-400/40">
+                  Novo Registro de Venda em Lote
+                </span>
+                <h3 className="text-base sm:text-lg font-extrabold text-white mt-1">
+                  Confirmar Comprador das Cotas Selecionadas
+                </h3>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedBatchSet(new Set());
+                  setBuyerName('');
+                  setBuyerNameTouched(false);
+                }}
+                className="text-xs font-bold text-slate-400 hover:text-rose-400 underline underline-offset-2 transition"
+              >
+                Limpar seleção
+              </button>
+            </div>
+
+            {/* Resumo do lote atual */}
+            <div className="p-3.5 rounded-xl bg-atlanta-950/90 border border-atlanta-800 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="min-w-0">
+                <span className="block text-xs font-semibold text-slate-400 mb-1.5">
+                  Números selecionados ({batchCount}{' '}
+                  {batchCount === 1 ? 'cota' : 'cotas'}):
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {sortedSelectedBatch.map((num) => (
+                    <span
+                      key={num}
+                      className="px-2.5 py-1 rounded-lg bg-orange-500 text-slate-950 font-extrabold text-xs shadow-sm"
+                    >
+                      {formatTicketNumber(num)}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="sm:text-right pt-2.5 sm:pt-0 border-t sm:border-t-0 border-atlanta-800 shrink-0">
+                <span className="block text-xs font-medium text-slate-400">
+                  Valor deste lote
+                </span>
+                <strong className="text-xl sm:text-2xl font-extrabold text-orange-400">
+                  {formatCurrencyBRL(batchTotalValue)}
+                </strong>
+              </div>
+            </div>
+
+            {/* Formulário com campo único obrigatório */}
+            <form onSubmit={handleRegisterBatchSale} className="space-y-3">
+              <div>
+                <label
+                  htmlFor="batch-buyer-name"
+                  className="block text-xs sm:text-sm font-bold text-slate-200 mb-1.5"
+                >
+                  Nome do comprador <span className="text-orange-400">*</span>
+                </label>
+                <div className="flex flex-col sm:flex-row gap-2.5">
+                  <input
+                    id="batch-buyer-name"
+                    type="text"
+                    required
+                    value={buyerName}
+                    onChange={(e) => {
+                      setBuyerName(e.target.value);
+                      if (!buyerNameTouched) setBuyerNameTouched(true);
+                      if (feedbackError) setFeedbackError('');
+                    }}
+                    onBlur={() => setBuyerNameTouched(true)}
+                    placeholder="Ex.: João da Silva"
+                    className="flex-1 px-4 py-3 rounded-xl bg-atlanta-950 border border-atlanta-700 focus:border-orange-500 focus:outline-none text-sm text-white placeholder:text-slate-500 transition"
+                  />
+
+                  <button
+                    type="submit"
+                    disabled={savingBatch || !isBuyerNameValid}
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 text-slate-950 font-extrabold text-sm shadow-lg shadow-orange-500/25 transition shrink-0"
+                  >
+                    {savingBatch ? (
+                      <span>Registrando venda...</span>
+                    ) : (
+                      <>
+                        <span>Registrar Venda</span>
+                        <svg
+                          className="w-4 h-4"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.8"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M5 13l4 4L19 7"
+                          />
+                        </svg>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {buyerNameTouched && !isBuyerNameValid && (
+                  <p className="text-xs font-semibold text-orange-400 mt-1.5">
+                    O nome do comprador é obrigatório para registrar a baixa dos números.
+                  </p>
+                )}
+              </div>
+            </form>
+          </section>
+        )}
+
+        {/* 3. HISTÓRICO DE VENDAS JÁ REGISTRADAS (Agrupado por Comprador + Opção de Desfazer) */}
+        <section
+          aria-label="Histórico de vendas já registradas"
+          className="bg-atlanta-900/90 border border-atlanta-700/90 rounded-2xl p-4 sm:p-5 shadow-xl"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-atlanta-800">
             <div>
               <h3 className="text-sm sm:text-base font-extrabold text-white">
-                Identificação dos Compradores ({soldCount}{' '}
-                {soldCount === 1 ? 'número vendido' : 'números vendidos'})
+                Vendas Já Registradas ({soldCount}{' '}
+                {soldCount === 1 ? 'cota vendida' : 'cotas vendidas'})
               </h3>
-              <p className="text-xs text-slate-400">
-                Opcional: anote o nome de quem comprou cada número para seu controle pessoal.
+              <p className="text-xs text-slate-400 mt-0.5">
+                Conferência agrupada por comprador. Para liberar um número marcado por
+                engano, clique no botão <strong className="text-slate-300">×</strong> ao
+                lado do número.
               </p>
             </div>
           </div>
 
-          {sortedSoldNumbers.length === 0 ? (
-            <div className="py-8 px-4 text-center rounded-xl bg-slate-950/60 border border-slate-800/80 text-xs sm:text-sm text-slate-400">
-              Nenhum número marcado como vendido ainda. Toque nos números da grade acima para
-              dar baixa.
+          {groupedSalesHistory.length === 0 ? (
+            <div className="py-10 px-4 text-center rounded-xl bg-atlanta-950/60 border border-atlanta-800 text-xs sm:text-sm text-slate-400">
+              Nenhuma venda registrada ainda nesta cartela. Selecione os números na grade
+              acima para registrar o primeiro comprador.
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {sortedSoldNumbers.map((num) => {
-                const formatted = formatTicketNumber(num);
+            <div className="space-y-3">
+              {groupedSalesHistory.map((group) => {
+                const qtd = group.numeros.length;
+                const valorGrupo = formatCurrencyBRL(qtd * RIFA_CONFIG.valorCota);
+
                 return (
                   <div
-                    key={num}
-                    className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-950/90 border border-slate-800"
+                    key={group.comprador}
+                    className="p-3.5 sm:p-4 rounded-xl bg-atlanta-950/90 border border-atlanta-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
-                    <span className="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-extrabold text-xs shrink-0">
-                      Nº {formatted}
-                    </span>
-                    <input
-                      type="text"
-                      value={buyersByNumber[num] || ''}
-                      onChange={(e) => handleBuyerNameChange(num, e.target.value)}
-                      placeholder="Nome do comprador (opcional)"
-                      className="flex-1 min-w-0 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 focus:border-orange-500 focus:outline-none text-xs sm:text-sm text-white placeholder:text-slate-500"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleToggleNumberSold(num)}
-                      title={`Liberar número ${formatted}`}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-900 transition shrink-0"
-                    >
-                      <svg
-                        className="w-4 h-4"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.2"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M6 18L18 6M6 6l12 12"
-                        />
-                      </svg>
-                    </button>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <strong className="text-sm sm:text-base font-extrabold text-white">
+                          {group.comprador}
+                        </strong>
+                        <span className="px-2 py-0.5 rounded-md bg-atlanta-500/20 border border-atlanta-400/35 text-atlanta-300 text-xs font-extrabold">
+                          {qtd} {qtd === 1 ? 'cota' : 'cotas'} ({valorGrupo})
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Badges dos números do comprador com botão discreto para desfazer baixa */}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {group.numeros.map((num) => {
+                        const formatted = formatTicketNumber(num);
+                        const isCanceling = cancelingNumber === num;
+
+                        return (
+                          <span
+                            key={num}
+                            className="inline-flex items-center gap-1 pl-2.5 pr-1.5 py-1 rounded-lg bg-atlanta-900 border border-atlanta-700 text-xs font-extrabold text-atlanta-300"
+                          >
+                            <span>{formatted}</span>
+                            <button
+                              type="button"
+                              disabled={isCanceling}
+                              onClick={() =>
+                                handleCancelSoldNumber(num, group.comprador)
+                              }
+                              title={`Desfazer baixa do número ${formatted}`}
+                              aria-label={`Desfazer baixa do número ${formatted}`}
+                              className="w-4 h-4 rounded hover:bg-rose-500/25 text-slate-400 hover:text-rose-300 flex items-center justify-center transition disabled:opacity-40"
+                            >
+                              {isCanceling ? '…' : '×'}
+                            </button>
+                          </span>
+                        );
+                      })}
+                    </div>
                   </div>
                 );
               })}
@@ -688,64 +972,6 @@ export default function AthleteControlPage() {
 
         <Footer />
       </main>
-
-      {/* BARRA FIXA INFERIOR PARA SALVAR ALTERAÇÕES */}
-      <div className="fixed bottom-0 inset-x-0 z-30">
-        <div className="max-w-4xl mx-auto px-3 pb-3 sm:px-4 sm:pb-4">
-          <div className="bg-slate-950/95 backdrop-blur-xl border border-orange-500/50 rounded-2xl p-3.5 sm:p-4 shadow-2xl shadow-black/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center justify-between sm:justify-start gap-3">
-              <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-200">
-                <span className="px-2.5 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-extrabold">
-                  {soldCount} / {totalCotas}
-                </span>
-                <span>vendidos ({formatCurrencyBRL(totalArrecadado)})</span>
-              </span>
-              {hasUnsavedChanges && (
-                <span className="text-[11px] font-extrabold text-amber-400 animate-pulse">
-                  • Alterações não salvas
-                </span>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2.5">
-              <Link
-                to={`/${vendedor.slug}`}
-                className="px-3.5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs sm:text-sm transition text-center"
-              >
-                Ver minha página pública
-              </Link>
-
-              <button
-                type="button"
-                onClick={handleSaveSales}
-                disabled={saving}
-                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 active:scale-95 text-slate-950 font-extrabold text-sm shadow-lg shadow-orange-500/25 transition"
-              >
-                {saving ? (
-                  <span>Salvando...</span>
-                ) : (
-                  <>
-                    <span>Salvar Alterações</span>
-                    <svg
-                      className="w-4 h-4"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.8"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M5 13l4 4L19 7"
-                      />
-                    </svg>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
