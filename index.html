@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rifa Oficial — Vôlei Bola Atlanta | Rumo ao Estadual em Santa Maria</title>
+  <meta name="description"
+    content="Participe da Rifa Oficial do Vôlei Bola Atlanta (Pelotas/RS) e apoie nossa equipe rumo ao Campeonato Estadual em Santa Maria!" />
+  <title>Rifa Oficial — Atlanta Voleibol | Rumo ao Estadual em Santa Maria</title>
+  <meta name="description"
+    content="Participe da Rifa Oficial do Atlanta Voleibol (Pelotas/RS) e apoie nossa equipe rumo ao Campeonato Estadual em Santa Maria!" />
+
+  <!-- Google Fonts: Barlow Condensed (Esportiva/Escudo) + Plus Jakarta Sans (Interface/Números) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['"Barlow Condensed"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            atlanta: {
+              950: '#040d07', // Preto esverdeado profundo (fundo)
+              900: '#08180e', // Verde pinho escuro (superfície principal)
+              800: '#0e2717', // Verde floresta (cards e botões disponíveis)
+              700: '#173b24', // Bordas e divisores
+              600: '#15803d',
+              500: '#16a34a', // Verde oficial Atlanta
+              400: '#22c55e', // Verde vibrante destaque ("MESMA TRADIÇÃO")
+              300: '#4ade80',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #040d07;
+      color: #f8fafc;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      /* Atmosfera esfumaçada verde e textura sutil inspirada na arte oficial */
+      background-image:
+        radial-gradient(ellipse 80% 45% at 50% -10%, rgba(34, 197, 94, 0.22), transparent 65%),
+        radial-gradient(circle at 15% 35%, rgba(22, 163, 74, 0.10), transparent 45%),
+        radial-gradient(circle at 85% 60%, rgba(22, 163, 74, 0.08), transparent 50%),
+        linear-gradient(to bottom, rgba(23, 59, 36, 0.25) 1px, transparent 1px),
+        linear-gradient(to right, rgba(23, 59, 36, 0.25) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+    }
+
+    /* Detalhe das listras alviverdes do escudo */
+    .atlanta-stripes {
+      background: repeating-linear-gradient(0deg,
+          rgba(255, 255, 255, 0.06) 0px,
+          rgba(255, 255, 255, 0.06) 4px,
+          transparent 4px,
+          transparent 8px);
+    }
+
+    /* Microinterações dos números */
+    .num-btn {
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1),
+        background-color 0.15s ease,
+        border-color 0.15s ease,
+        box-shadow 0.15s ease;
+    }
+
+    .num-btn:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+
+    .num-selected {
+      background: linear-gradient(135deg, #22c55e 0%, #15803d 100%) !important;
+      border-color: #86efac !important;
+      color: #ffffff !important;
+      font-weight: 800 !important;
+      transform: scale(1.05);
+      box-shadow: 0 6px 18px -3px rgba(34, 197, 94, 0.55);
+      z-index: 10;
+    }
+
+    /* Scrollbar discreta */
+    .custom-scroll::-webkit-scrollbar {
+      height: 4px;
+      width: 4px;
+    }
+
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(4, 13, 7, 0.5);
+      border-radius: 9999px;
+    }
+
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(34, 197, 94, 0.4);
+      border-radius: 9999px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      .num-btn,
+      * {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col selection:bg-atlanta-400 selection:text-atlanta-950 pb-36">
+
+  <!-- =====================================================================
+       BARRA DE CONTROLE RÁPIDO / MODO DEMONSTRAÇÃO (ADMIN)
+       Ativada via ?admin=1 na URL ou clicando 5x no título do clube
+       ===================================================================== -->
+  <div id="admin-bar"
+    class="hidden sticky top-0 z-40 bg-atlanta-400/95 backdrop-blur-md text-atlanta-950 border-b border-atlanta-300 shadow-lg">
+    <div
+      class="max-w-4xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-medium">
+      <div class="flex items-center gap-2">
+        <span
+          class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-atlanta-950 text-atlanta-400">
+          MODO ADMIN
+        </span>
+        <span id="admin-hint" class="font-bold">
+          Toque nos números abaixo para alternar entre Disponível e Vendido.
+        </span>
+      </div>
+      <div class="flex items-center gap-2 ml-auto">
+        <button id="btn-copy-sold" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-atlanta-950 text-white hover:bg-atlanta-900 active:scale-95 transition font-bold text-xs shadow-sm">
+          <svg class="w-3.5 h-3.5 text-atlanta-400" fill="none" stroke="currentColor" stroke-width="2.2"
+            viewBox="0 0 24 24">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <span id="copy-sold-label">Copiar lista de vendidos</span>
+        </button>
+        <button id="btn-reset-demo" type="button" title="Restaurar vendidos originais do CONFIG"
+          class="px-2.5 py-1.5 rounded-lg bg-atlanta-950/15 hover:bg-atlanta-950/25 text-atlanta-950 font-extrabold text-xs transition">
+          Resetar
+        </button>
+        <button id="btn-close-admin" type="button" title="Sair do modo demonstração"
+          class="p-1.5 rounded-lg hover:bg-atlanta-950/15 text-atlanta-950 transition" aria-label="Fechar modo admin">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       CONTEÚDO PRINCIPAL
+       ===================================================================== -->
+  <main class="w-full max-w-4xl mx-auto px-4 pt-5 sm:pt-8 flex-1">
+
+    <!-- 1. CABEÇALHO COMPACTO COM ESCUDO OFICIAL DO VOLEIBOL ATLANTA -->
+    <header class="mb-5">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <span
+          class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-atlanta-900/90 text-atlanta-400 border border-atlanta-700 shadow-sm">
+          <span class="w-2 h-2 rounded-full bg-atlanta-400 animate-pulse"></span>
+          Pelotas • RS
+        </span>
+      </div>
+
+      <!-- Bloco de Identidade: Escudo SVG Fiel + Título (5 cliques habilitam Modo Admin) -->
+      <div class="flex items-center gap-3.5 sm:gap-5">
+        <!-- Escudo Voleibol Atlanta em SVG Vetorial -->
+        <div class="shrink-0 drop-shadow-[0_6px_18px_rgba(34,197,94,0.28)]">
+          <svg class="w-16 h-20 sm:w-20 sm:h-24" viewBox="0 0 160 190" fill="none" xmlns="http://www.w3.org/2000/svg"
+            role="img" aria-label="Escudo Voleibol Atlanta">
+            <!-- Contorno externo do escudo (Prata/Branco e Verde Escuro) -->
+            <path d="M16 48 L48 39 C68 35 92 35 112 39 L144 48 L144 82 C144 132 110 164 80 183 C50 164 16 132 16 82 Z"
+              fill="#05130a" stroke="#e2e8f0" stroke-width="4" stroke-linejoin="round" />
+            <path d="M23 53 L137 53 L137 82 C137 127 106 157 80 174 C54 157 23 127 23 82 Z" fill="#071a0e"
+              stroke="#ffffff" stroke-width="2.5" />
+
+            <!-- Bola de Vôlei no topo do escudo -->
+            <g>
+              <circle cx="80" cy="44" r="35" fill="#ffffff" stroke="#05130a" stroke-width="4" />
+              <!-- Gomos da bola -->
+              <path d="M52 22 C65 30 72 48 68 68" stroke="#05130a" stroke-width="3.5" stroke-linecap="round" />
+              <path d="M64 12 C78 24 85 44 81 66" stroke="#05130a" stroke-width="3.5" stroke-linecap="round" />
+              <path d="M80 42 C94 30 108 30 115 39" stroke="#05130a" stroke-width="3.5" stroke-linecap="round" />
+              <path d="M77 56 C92 44 108 45 113 55" stroke="#05130a" stroke-width="3.5" stroke-linecap="round" />
+              <path d="M47 45 C58 43 68 48 75 58" stroke="#05130a" stroke-width="3.5" stroke-linecap="round" />
+              <circle cx="80" cy="44" r="35" fill="none" stroke="#e2e8f0" stroke-width="2" />
+            </g>
+
+            <!-- Faixa Curva Superior: VOLEIBOL -->
+            <path d="M18 68 Q80 46 142 68 L136 100 Q80 78 24 100 Z" fill="#041008" stroke="#ffffff"
+              stroke-width="2.5" />
+            <text x="80" y="83" text-anchor="middle" fill="#ffffff" font-family="'Barlow Condensed', sans-serif"
+              font-weight="800" font-size="25" letter-spacing="1.5">VOLEIBOL</text>
+
+            <!-- Arco Verde de Transição -->
+            <path d="M46 95 Q80 84 114 95 Z" fill="#22c55e" />
+
+            <!-- Faixa Branca Central: ATLANTA -->
+            <path d="M30 98 Q80 88 130 98 L121 122 L39 122 Z" fill="#ffffff" />
+            <text x="80" y="116" text-anchor="middle" fill="#041008" font-family="'Barlow Condensed', sans-serif"
+              font-weight="800" font-size="20" letter-spacing="2">ATLANTA</text>
+
+            <!-- Listras Horizontais Alvinegras/Alviverdes inferiores -->
+            <path d="M44 129 L116 129 L112 135 L48 135 Z" fill="#ffffff" />
+            <path d="M52 142 L108 142 L103 148 L57 148 Z" fill="#ffffff" />
+            <path d="M62 155 L98 155 L92 160 L68 160 Z" fill="#ffffff" />
+
+            <!-- Triângulo Verde na ponta inferior do escudo -->
+            <path d="M71 165 L89 165 L80 172 Z" fill="#22c55e" />
+          </svg>
+        </div>
+
+        <div class="min-w-0">
+          <h1 id="club-title"
+            class="font-display italic uppercase text-3xl sm:text-5xl font-extrabold tracking-wide text-white cursor-pointer select-none leading-none"
+            title="Vôlei Bola Atlanta" title="Atlanta Voleibol">
+            <span id="el-club-name">Vôlei Bola Atlanta</span>
+            <span id="el-club-name">Atlanta Voleibol</span>
+          </h1>
+          <p class="text-xs sm:text-base font-medium text-slate-300 mt-1.5">
+            Rifa Oficial — <span id="el-campaign-name" class="text-atlanta-400 font-bold">Rumo ao Estadual em Santa
+              Maria</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Card Resumido: Valor + Progresso + Prêmios Expansíveis -->
+      <section
+        class="mt-4 bg-atlanta-900/90 border border-atlanta-700/90 rounded-2xl p-4 sm:p-5 shadow-2xl backdrop-blur-sm relative overflow-hidden">
+        <!-- Filete superior verde e branco inspirado no escudo -->
+        <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-atlanta-500 via-white/80 to-atlanta-500"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-3.5 border-b border-atlanta-700/80">
+          <!-- Valor de cada número -->
+          <div class="flex items-center gap-3">
+            <div
+              class="w-11 h-11 rounded-xl bg-atlanta-400/15 border border-atlanta-400/35 flex items-center justify-center text-atlanta-400 shrink-0">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+              </svg>
+            </div>
+            <div>
+              <span class="block text-xs font-medium text-slate-400">Valor por número</span>
+              <strong id="el-ticket-price" class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">R$
+                10,00</strong>
+            </div>
+          </div>
+
+          <!-- Botão de expandir/recolher prêmios no mobile -->
+          <button id="btn-toggle-prizes" type="button" aria-expanded="false" aria-controls="prizes-container"
+            class="ml-auto inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-atlanta-950/90 hover:bg-atlanta-950 text-xs sm:text-sm font-bold text-atlanta-400 border border-atlanta-700 transition">
+            <svg class="w-4 h-4 text-atlanta-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2"
+              viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
+            </svg>
+            <span id="toggle-prizes-text">Ver Prêmios (3)</span>
+            <svg id="toggle-prizes-icon" class="w-4 h-4 transition-transform duration-200 sm:hidden" fill="none"
+              stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Barra de Progresso -->
+        <div class="pt-3.5">
+          <div class="flex items-center justify-between text-xs sm:text-sm mb-1.5">
+            <span class="font-semibold text-slate-200">
+              Restam <strong id="el-available-count" class="text-atlanta-400 font-extrabold">90</strong> de <span
+                id="el-total-count">100</span> números disponíveis
+            </span>
+            <span id="el-sold-percent" class="font-bold text-atlanta-300/80">10% vendidos</span>
+          </div>
+          <div class="w-full h-2.5 bg-atlanta-950 rounded-full overflow-hidden border border-atlanta-700/80">
+            <div id="el-progress-bar"
+              class="h-full bg-gradient-to-r from-atlanta-500 to-atlanta-300 rounded-full transition-all duration-500"
+              style="width: 10%"></div>
+          </div>
+        </div>
+
+        <!-- Lista de Prêmios (Colapsada por padrão no mobile para não empurrar a grade; visível no desktop ou ao expandir) -->
+        <div id="prizes-container" class="hidden sm:block mt-4 pt-3.5 border-t border-atlanta-700/80">
+          <div class="flex items-center justify-between mb-2.5">
+            <h2 class="text-xs font-bold text-slate-300 tracking-wide">Premiação Oficial da Rifa</h2>
+            <span class="text-[11px] text-slate-400">Sorteio após a venda das cotas</span>
+          </div>
+          <div id="el-prizes-list" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <!-- Preenchido dinamicamente via CONFIG.premios -->
+          </div>
+        </div>
+      </section>
+    </header>
+
+    <!-- 2. FILTROS RÁPIDOS E LEGENDA -->
+    <section aria-label="Legenda e Filtros" class="mb-4">
+      <div
+        class="bg-atlanta-900/80 border border-atlanta-700/80 rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <!-- Legenda Visual Clara (3 estados) -->
+        <div class="flex items-center justify-around sm:justify-start gap-4 text-xs font-semibold text-slate-200">
+          <div class="flex items-center gap-2">
+            <span class="w-4 h-4 rounded-md bg-atlanta-800 border border-atlanta-700 inline-block"></span>
+            <span>Disponível (<strong id="legend-avail">0</strong>)</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span
+              class="w-4 h-4 rounded-md bg-atlanta-400 border border-white/60 shadow-sm shadow-atlanta-400/50 inline-block"></span>
+            <span>Selecionado (<strong id="legend-sel">0</strong>)</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span
+              class="w-4 h-4 rounded-md bg-atlanta-950/90 border border-atlanta-900 text-[9px] text-slate-600 line-through flex items-center justify-center font-bold">00</span>
+            <span class="text-slate-400">Vendido (<strong id="legend-sold">0</strong>)</span>
+          </div>
+        </div>
+
+        <!-- Botões de Filtro Rápido -->
+        <div
+          class="grid grid-cols-3 sm:flex items-center bg-atlanta-950/95 p-1 rounded-xl border border-atlanta-700/80 text-xs font-bold">
+          <button type="button" data-filter="todos"
+            class="filter-btn px-3 py-1.5 rounded-lg transition text-center bg-atlanta-500 text-white shadow-sm">
+            Todos
+          </button>
+          <button type="button" data-filter="disponiveis"
+            class="filter-btn px-3 py-1.5 rounded-lg transition text-center text-slate-300 hover:text-white">
+            Disponíveis
+          </button>
+          <button type="button" data-filter="vendidos"
+            class="filter-btn px-3 py-1.5 rounded-lg transition text-center text-slate-300 hover:text-white">
+            Vendidos
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. GRADE DE NÚMEROS (CATÁLOGO) -->
+    <section aria-label="Catálogo de números da rifa">
+      <div id="numbers-grid" class="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2 sm:gap-2.5">
+        <!-- Botões gerados via JavaScript -->
+      </div>
+
+      <!-- Estado vazio para filtros sem resultados -->
+      <div id="empty-filter-state"
+        class="hidden text-center py-12 px-4 bg-atlanta-900/50 border border-atlanta-800 rounded-2xl my-4">
+        <p id="empty-filter-text" class="text-slate-400 text-sm font-medium">Nenhum número encontrado neste filtro.</p>
+        <button id="btn-reset-filter" type="button"
+          class="mt-3 px-4 py-2 rounded-xl bg-atlanta-800 hover:bg-atlanta-700 text-atlanta-300 text-xs font-bold border border-atlanta-700 transition">
+          Mostrar todos os números
+        </button>
+      </div>
+    </section>
+
+    <!-- Rodapé informativo com o lema da equipe -->
+    <footer class="mt-10 pt-6 border-t border-atlanta-800/80 text-center text-xs text-slate-400 space-y-1">
+      <p class="text-slate-500">Pelotas/RS — Obrigado por apoiar nosso time rumo ao Campeonato Estadual em Santa Maria!
+      </p>
+    </footer>
+  </main>
+
+  <!-- =====================================================================
+       4. BARRA INFERIOR FLUTUANTE (STICKY CHECKOUT BAR)
+       Aparece apenas quando há pelo menos 1 número selecionado
+       ===================================================================== -->
+  <div id="sticky-checkout"
+    class="fixed bottom-0 inset-x-0 z-30 transform translate-y-full opacity-0 pointer-events-none transition-all duration-300 ease-out"
+    aria-live="polite">
+    <div class="max-w-4xl mx-auto px-3 pb-3 sm:px-4 sm:pb-4">
+      <div
+        class="bg-atlanta-950/95 backdrop-blur-xl border border-atlanta-400/50 rounded-2xl p-3.5 sm:p-4 shadow-2xl shadow-black/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <!-- Info da seleção -->
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between sm:justify-start gap-3">
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold text-atlanta-300">
+              <span id="checkout-count-badge"
+                class="px-2 py-0.5 rounded-md bg-atlanta-500 text-white font-extrabold">1</span>
+              <span id="checkout-count-label">cota selecionada</span>
+            </span>
+            <button id="btn-clear-selection" type="button"
+              class="text-xs font-semibold text-slate-400 hover:text-rose-400 underline underline-offset-2 transition">
+              Limpar seleção
+            </button>
+          </div>
+
+          <!-- Lista compacta dos números escolhidos -->
+          <div class="mt-1.5 flex items-center gap-1.5 overflow-x-auto custom-scroll py-0.5">
+            <span class="text-xs text-slate-400 shrink-0">Números:</span>
+            <div id="checkout-selected-pills" class="flex items-center gap-1 text-xs font-bold text-slate-100">
+              <!-- Pills inseridas via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Valor Total + Botão Principal -->
+        <div
+          class="flex items-center justify-between sm:justify-end gap-3 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-atlanta-800">
+          <div class="text-left sm:text-right">
+            <span class="block text-[11px] font-medium text-slate-400">Valor Total</span>
+            <strong id="checkout-total-price" class="text-lg sm:text-xl font-extrabold text-white">R$ 10,00</strong>
+          </div>
+
+          <button id="btn-open-modal" type="button"
+            class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-atlanta-400 hover:bg-atlanta-500 active:scale-95 text-atlanta-950 font-extrabold text-sm shadow-lg shadow-atlanta-400/25 transition">
+            <span>Confirmar Números</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       5. MODAL DE CONFIRMAÇÃO E EXPLICAÇÃO
+       Fecha com ESC, botão voltar ou clicando fora
+       ===================================================================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4"
+    role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <!-- Backdrop -->
+    <div id="modal-backdrop" class="fixed inset-0 bg-black/80 backdrop-blur-sm transition-opacity"></div>
+
+    <!-- Card do Modal -->
+    <div
+      class="relative z-10 w-full max-w-lg bg-atlanta-900 border-t sm:border border-atlanta-700 rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <!-- Cabeçalho do Modal -->
+      <div class="flex items-start justify-between gap-3 pb-4 border-b border-atlanta-700/80">
+        <div>
+          <span class="inline-flex items-center gap-1.5 text-xs font-bold text-atlanta-400 mb-1">
+            🏐 Quase lá! Revise sua reserva
+          </span>
+          <h2 id="modal-title" class="font-display italic uppercase text-2xl font-extrabold tracking-wide text-white">
+            Confirmar Números da Rifa
+          </h2>
+        </div>
+        <button id="btn-close-modal-x" type="button"
+          class="p-1.5 rounded-xl bg-atlanta-950/80 text-slate-400 hover:text-white border border-atlanta-700 transition"
+          aria-label="Fechar modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Resumo dos números escolhidos e Valor Total -->
+      <div class="my-4 bg-atlanta-950/90 border border-atlanta-700/80 rounded-2xl p-4">
+        <div class="flex items-center justify-between text-xs font-semibold text-slate-400 mb-2">
+          <span id="modal-summary-count">Números escolhidos (0 cotas)</span>
+          <span id="modal-unit-price">R$ 10,00 / cota</span>
+        </div>
+
+        <div id="modal-numbers-badges" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto custom-scroll py-1">
+          <!-- Badges dos números selecionados -->
+        </div>
+
+        <div class="mt-3 pt-3 border-t border-atlanta-800 flex items-center justify-between">
+          <span class="text-sm font-semibold text-slate-300">Valor total a pagar:</span>
+          <strong id="modal-total-value" class="text-2xl font-extrabold text-atlanta-400">R$ 0,00</strong>
+        </div>
+      </div>
+
+      <!-- Explicação objetiva em 3 passos -->
+      <div class="mb-5">
+        <h3 class="text-xs font-bold text-slate-300 mb-2.5">Como funciona a confirmação:</h3>
+        <ol class="space-y-2.5 text-xs sm:text-sm text-slate-200">
+          <li class="flex items-start gap-3 bg-atlanta-950/60 p-3 rounded-xl border border-atlanta-700/60">
+            <span
+              class="w-6 h-6 rounded-full bg-atlanta-400/20 border border-atlanta-400/40 text-atlanta-400 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+            <span>Você será redirecionado para o WhatsApp de um representante do <strong class="text-white">Vôlei Bola
+                Atlanta</strong> com a mensagem já preenchida.</span>
+            <span>Você será redirecionado para o WhatsApp de um representante do <strong class="text-white">Atlanta
+                Voleibol</strong> com a mensagem já preenchida.</span>
+          </li>
+          <li class="flex items-start gap-3 bg-atlanta-950/60 p-3 rounded-xl border border-atlanta-700/60">
+            <span
+              class="w-6 h-6 rounded-full bg-atlanta-400/20 border border-atlanta-400/40 text-atlanta-400 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+            <span>Enviaremos a <strong class="text-white">chave Pix</strong> oficial do time no chat.</span>
+          </li>
+          <li class="flex items-start gap-3 bg-atlanta-950/60 p-3 rounded-xl border border-atlanta-700/60">
+            <span
+              class="w-6 h-6 rounded-full bg-atlanta-400/20 border border-atlanta-400/40 text-atlanta-400 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+            <span>Assim que você enviar o comprovante, seus números são confirmados na hora!</span>
+          </li>
+        </ol>
+      </div>
+
+      <!-- Ações do Modal -->
+      <div class="flex flex-col sm:flex-row-reverse gap-2.5">
+        <a id="btn-whatsapp-confirm" href="#" target="_blank" rel="noopener noreferrer"
+          class="w-full sm:flex-1 inline-flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-xl bg-atlanta-400 hover:bg-atlanta-500 active:scale-95 text-atlanta-950 font-extrabold text-sm sm:text-base shadow-lg shadow-atlanta-400/25 transition text-center">
+          <!-- Ícone WhatsApp -->
+          <svg class="w-5 h-5 fill-current shrink-0" viewBox="0 0 24 24">
+            <path
+              d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12 0 2.126.556 4.122 1.534 5.854l-1.534 5.603 5.743-1.506c1.693.924 3.634 1.449 5.7 1.449 6.627 0 12-5.373 12-12s-5.373-12-12.443-12z" />
+          </svg>
+          <span>Ir para o WhatsApp</span>
+        </a>
+        <button id="btn-modal-back" type="button"
+          class="w-full sm:w-auto px-4 py-3.5 rounded-xl bg-atlanta-800 hover:bg-atlanta-700 text-slate-200 font-bold text-sm transition">
+          Voltar e alterar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       2. BLOCO DE CONFIGURAÇÃO CENTRALIZADA & LÓGICA JAVASCRIPT (VANILLA JS)
+       ===================================================================== -->
+  <script>
+    /**
+     * ============================================================================
+     * CONFIGURAÇÃO DA RIFA — VÔLEI BOLA ATLANTA
+     * CONFIGURAÇÃO DA RIFA — ATLANTA VOLEIBOL
+     * ============================================================================
+     * Edite os valores abaixo para atualizar rapidamente o valor da cota,
+     * a quantidade total de números, os prêmios ou a lista de números já vendidos.
+     */
+    const CONFIG = {
+      // Nome oficial do clube
+      clube: "Vôlei Bola Atlanta",
+      clube: "Atlanta Voleibol",
+
+      // Nome da campanha / objetivo da arrecadação
+      campanha: "Rumo ao Estadual em Santa Maria",
+
+      // Valor unitário de cada número da rifa (em Reais)
+      valorCota: 10.00,
+
+      // Quantidade total de números da rifa (ex.: 100, 150, 200).
+      // Os números são formatados automaticamente com zeros à esquerda (001, 002... 100).
+      totalNumeros: 100,
+
+      // WhatsApp do representante (formato internacional com DDI + DDD + número)
+      whatsappRepresentante: "+55 53 9189-3239",
+
+      // Lista de prêmios da rifa (editável)
+      premios: [
+        {
+          posicao: "1º Prêmio",
+          descricao: "R$ 300,00 no Pix + Camisa Oficial do Time",
+          destaque: true
+        },
+        {
+          posicao: "2º Prêmio",
+          descricao: "Bola de Vôlei Oficial Penalty Pro + Brinde",
+          destaque: false
+        },
+        {
+          posicao: "3º Prêmio",
+          descricao: "R$ 100,00 no Pix ou Kit Treino Esportivo",
+          destaque: false
+        }
+      ],
+
+      // Números já vendidos (atualize esta lista conforme confirmar os pagamentos)
+      numerosVendidos: [4, 12, 19, 27, 33, 45, 58, 72, 88, 94]
+    };
+
+    /**
+     * ============================================================================
+     * ESTADO DA APLICAÇÃO
+     * ============================================================================
+     */
+    const STORAGE_KEY_SOLD = "rifa_atlanta_2027_vendidos_demo";
+
+    const state = {
+      selected: new Set(),
+      sold: new Set(CONFIG.numerosVendidos),
+      currentFilter: "todos", // 'todos' | 'disponiveis' | 'vendidos'
+      adminMode: false,
+      titleClicks: 0,
+      titleClickTimer: null,
+      prizesExpandedMobile: false
+    };
+
+    /**
+     * ============================================================================
+     * FUNÇÕES UTILITÁRIAS DE FORMATAÇÃO
+     * ============================================================================
+     */
+    // Formata o número com zeros à esquerda (mínimo 3 dígitos: 001, 002... 100)
+    function formatTicketNumber(num) {
+      const digits = Math.max(3, String(CONFIG.totalNumeros).length);
+      return String(num).padStart(digits, "0");
+    }
+
+    // Formata valor monetário em Real brasileiro (R$ XX,XX)
+    function formatCurrencyBRL(value) {
+      return value.toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL"
+      });
+    }
+
+    // Extrai apenas dígitos do telefone para montar o link wa.me
+    function cleanPhoneForWhatsApp(phone) {
+      return String(phone).replace(/\D/g, "");
+    }
+
+    /**
+     * ============================================================================
+     * PERSISTÊNCIA DO MODO DEMONSTRAÇÃO (ADMIN)
+     * ============================================================================
+     */
+    function loadDemoSoldFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_SOLD);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            state.sold = new Set(
+              parsed
+                .map(Number)
+                .filter((n) => Number.isInteger(n) && n >= 1 && n <= CONFIG.totalNumeros)
+            );
+          }
+        }
+      } catch (e) {
+        console.warn("Não foi possível carregar dados de demonstração do localStorage.", e);
+      }
+    }
+
+    function saveDemoSoldToStorage() {
+      try {
+        const sortedSold = Array.from(state.sold).sort((a, b) => a - b);
+        localStorage.setItem(STORAGE_KEY_SOLD, JSON.stringify(sortedSold));
+      } catch (e) {
+        console.warn("Não foi possível salvar no localStorage.", e);
+      }
+    }
+
+    /**
+     * ============================================================================
+     * RENDERIZAÇÃO DE CABEÇALHO, PRÊMIOS E PROGRESSO
+     * ============================================================================
+     */
+    function renderHeaderInfo() {
+      document.getElementById("el-club-name").textContent = CONFIG.clube;
+      document.getElementById("el-campaign-name").textContent = CONFIG.campanha;
+      document.getElementById("el-ticket-price").textContent = formatCurrencyBRL(CONFIG.valorCota);
+      document.getElementById("modal-unit-price").textContent = `${formatCurrencyBRL(CONFIG.valorCota)} / cota`;
+      document.getElementById("el-total-count").textContent = CONFIG.totalNumeros;
+
+      // Renderiza cards de prêmios
+      const prizesListEl = document.getElementById("el-prizes-list");
+      prizesListEl.innerHTML = "";
+
+      CONFIG.premios.forEach((premio, idx) => {
+        const card = document.createElement("div");
+        const isFirst = idx === 0 || premio.destaque;
+        card.className = isFirst
+          ? "p-3 rounded-xl bg-gradient-to-br from-atlanta-500/25 to-atlanta-950/90 border border-atlanta-400/50 flex flex-col justify-between"
+          : "p-3 rounded-xl bg-atlanta-950/80 border border-atlanta-700/80 flex flex-col justify-between";
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="inline-flex items-center gap-1 text-xs font-extrabold ${isFirst ? "text-atlanta-400" : "text-slate-300"}">
+              ${isFirst ? "🏆" : "🎖️"} ${premio.posicao}
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm font-bold text-white leading-snug">${premio.descricao}</p>
+        `;
+        prizesListEl.appendChild(card);
+      });
+
+      updateTogglePrizesLabel();
+    }
+
+    function updateTogglePrizesLabel() {
+      const textEl = document.getElementById("toggle-prizes-text");
+      const iconEl = document.getElementById("toggle-prizes-icon");
+      const count = CONFIG.premios.length;
+      if (state.prizesExpandedMobile) {
+        textEl.textContent = `Ocultar Prêmios (${count})`;
+        iconEl.classList.add("rotate-180");
+      } else {
+        textEl.textContent = `Ver Prêmios (${count})`;
+        iconEl.classList.remove("rotate-180");
+      }
+    }
+
+    function updateStatsAndProgress() {
+      const total = CONFIG.totalNumeros;
+      const soldCount = state.sold.size;
+      const selectedCount = state.selected.size;
+      const availableCount = Math.max(0, total - soldCount);
+      const soldPercent = Math.round((soldCount / total) * 100);
+
+      document.getElementById("el-available-count").textContent = availableCount;
+      document.getElementById("el-sold-percent").textContent = `${soldPercent}% vendidos`;
+      document.getElementById("el-progress-bar").style.width = `${soldPercent}%`;
+
+      // Contadores na legenda
+      document.getElementById("legend-avail").textContent = availableCount;
+      document.getElementById("legend-sel").textContent = selectedCount;
+      document.getElementById("legend-sold").textContent = soldCount;
+    }
+
+    /**
+     * ============================================================================
+     * RENDERIZAÇÃO DA GRADE DE NÚMEROS E FILTROS
+     * ============================================================================
+     */
+    function renderNumbersGrid() {
+      const gridEl = document.getElementById("numbers-grid");
+      const emptyStateEl = document.getElementById("empty-filter-state");
+      gridEl.innerHTML = "";
+
+      let visibleCount = 0;
+
+      for (let num = 1; num <= CONFIG.totalNumeros; num++) {
+        const isSold = state.sold.has(num);
+        const isSelected = state.selected.has(num);
+
+        // Aplica filtro ativo
+        if (state.currentFilter === "disponiveis" && isSold) continue;
+        if (state.currentFilter === "vendidos" && !isSold) continue;
+
+        visibleCount++;
+
+        const formatted = formatTicketNumber(num);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.dataset.number = num;
+
+        if (isSold) {
+          // Estado VENDIDO
+          btn.disabled = !state.adminMode; // No modo admin, permite clicar para liberar
+          btn.className = [
+            "num-btn relative h-12 sm:h-13 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center select-none border",
+            "bg-atlanta-950/75 border-atlanta-900 text-slate-600 line-through",
+            state.adminMode
+              ? "cursor-pointer hover:border-atlanta-400/70 hover:text-atlanta-300"
+              : "cursor-not-allowed opacity-55"
+          ].join(" ");
+          btn.setAttribute("aria-label", `Número ${formatted} vendido`);
+          btn.textContent = formatted;
+        } else if (isSelected) {
+          // Estado SELECIONADO
+          btn.className = [
+            "num-btn num-selected relative h-12 sm:h-13 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center select-none border",
+            "bg-atlanta-500 border-white/70 text-white cursor-pointer"
+          ].join(" ");
+          btn.setAttribute("aria-pressed", "true");
+          btn.setAttribute("aria-label", `Número ${formatted} selecionado`);
+          btn.textContent = formatted;
+        } else {
+          // Estado DISPONÍVEL
+          btn.className = [
+            "num-btn relative h-12 sm:h-13 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center select-none border",
+            "bg-atlanta-800/90 border-atlanta-700/90 text-slate-100 hover:bg-atlanta-700/80 hover:border-atlanta-400/70 hover:text-white cursor-pointer"
+          ].join(" ");
+          btn.setAttribute("aria-pressed", "false");
+          btn.setAttribute("aria-label", `Número ${formatted} disponível`);
+          btn.textContent = formatted;
+        }
+
+        btn.addEventListener("click", () => handleNumberClick(num));
+        gridEl.appendChild(btn);
+      }
+
+      if (visibleCount === 0) {
+        emptyStateEl.classList.remove("hidden");
+      } else {
+        emptyStateEl.classList.add("hidden");
+      }
+    }
+
+    function handleNumberClick(num) {
+      // Se estiver em Modo Admin, o clique alterna entre Disponível e Vendido
+      if (state.adminMode) {
+        if (state.sold.has(num)) {
+          state.sold.delete(num);
+        } else {
+          state.sold.add(num);
+          state.selected.delete(num);
+        }
+        saveDemoSoldToStorage();
+        updateAllUI();
+        return;
+      }
+
+      // Modo Comprador normal
+      if (state.sold.has(num)) return;
+
+      if (state.selected.has(num)) {
+        state.selected.delete(num);
+      } else {
+        state.selected.add(num);
+      }
+
+      updateAllUI();
+    }
+
+    /**
+     * ============================================================================
+     * BARRA INFERIOR FLUTUANTE (STICKY CHECKOUT BAR)
+     * ============================================================================
+     */
+    function updateStickyCheckoutBar() {
+      const barEl = document.getElementById("sticky-checkout");
+      const count = state.selected.size;
+
+      if (count === 0) {
+        barEl.classList.add("translate-y-full", "opacity-0", "pointer-events-none");
+        barEl.classList.remove("translate-y-0", "opacity-100", "pointer-events-auto");
+        return;
+      }
+
+      barEl.classList.remove("translate-y-full", "opacity-0", "pointer-events-none");
+      barEl.classList.add("translate-y-0", "opacity-100", "pointer-events-auto");
+
+      const sortedNums = Array.from(state.selected).sort((a, b) => a - b);
+      const totalValue = count * CONFIG.valorCota;
+
+      document.getElementById("checkout-count-badge").textContent = count;
+      document.getElementById("checkout-count-label").textContent =
+        count === 1 ? "cota selecionada" : "cotas selecionadas";
+
+      const pillsContainer = document.getElementById("checkout-selected-pills");
+      pillsContainer.innerHTML = sortedNums
+        .map(
+          (n) =>
+            `<span class="px-2 py-0.5 rounded-md bg-atlanta-800 border border-atlanta-700 text-atlanta-300 font-bold text-xs">${formatTicketNumber(
+              n
+            )}</span>`
+        )
+        .join("");
+
+      document.getElementById("checkout-total-price").textContent = formatCurrencyBRL(totalValue);
+    }
+
+    /**
+     * ============================================================================
+     * MODAL DE CONFIRMAÇÃO E INTEGRAÇÃO WHATSAPP
+     * ============================================================================
+     */
+    function buildWhatsAppUrl() {
+      const sortedNums = Array.from(state.selected).sort((a, b) => a - b);
+      const formattedNums = sortedNums.map(formatTicketNumber).join(", ");
+      const count = sortedNums.length;
+      const cotasLabel = count === 1 ? "1 cota" : `${count} cotas`;
+      const totalFormatted = formatCurrencyBRL(count * CONFIG.valorCota);
+
+      const message =
+        `🏐 RIFA ${CONFIG.clube.toUpperCase()}
+${CONFIG.campanha}!
+
+Olá! Gostaria de comprar os seguintes números da rifa:
+🔢 Números: ${formattedNums} (${cotasLabel})
+💰 Valor Total: ${totalFormatted}
+
+Poderia me enviar a chave Pix para eu realizar o pagamento?`;
+
+      const phoneDigits = cleanPhoneForWhatsApp(CONFIG.whatsappRepresentante);
+      return `https://wa.me/${phoneDigits}?text=${encodeURIComponent(message)}`;
+    }
+
+    function openConfirmModal() {
+      if (state.selected.size === 0) return;
+
+      const sortedNums = Array.from(state.selected).sort((a, b) => a - b);
+      const count = sortedNums.length;
+      const totalFormatted = formatCurrencyBRL(count * CONFIG.valorCota);
+
+      document.getElementById("modal-summary-count").textContent =
+        `Números escolhidos (${count} ${count === 1 ? "cota" : "cotas"})`;
+
+      const badgesEl = document.getElementById("modal-numbers-badges");
+      badgesEl.innerHTML = sortedNums
+        .map(
+          (n) =>
+            `<span class="px-2.5 py-1 rounded-lg bg-atlanta-500 text-white font-extrabold text-xs shadow-sm">${formatTicketNumber(
+              n
+            )}</span>`
+        )
+        .join("");
+
+      document.getElementById("modal-total-value").textContent = totalFormatted;
+      document.getElementById("btn-whatsapp-confirm").href = buildWhatsAppUrl();
+
+      const modalEl = document.getElementById("confirm-modal");
+      modalEl.classList.remove("hidden");
+      modalEl.classList.add("flex");
+      document.body.classList.add("overflow-hidden");
+    }
+
+    function closeConfirmModal() {
+      const modalEl = document.getElementById("confirm-modal");
+      modalEl.classList.add("hidden");
+      modalEl.classList.remove("flex");
+      document.body.classList.remove("overflow-hidden");
+    }
+
+    /**
+     * ============================================================================
+     * MODO DEMONSTRAÇÃO / CONTROLE RÁPIDO (ADMIN)
+     * ============================================================================
+     */
+    function enableAdminMode() {
+      state.adminMode = true;
+      document.getElementById("admin-bar").classList.remove("hidden");
+      updateAllUI();
+    }
+
+    function disableAdminMode() {
+      state.adminMode = false;
+      document.getElementById("admin-bar").classList.add("hidden");
+      updateAllUI();
+    }
+
+    function copySoldArrayToClipboard() {
+      const sortedSold = Array.from(state.sold).sort((a, b) => a - b);
+      const codeSnippet = `numerosVendidos: [${sortedSold.join(", ")}]`;
+
+      const labelEl = document.getElementById("copy-sold-label");
+      const confirmCopied = () => {
+        labelEl.textContent = "Copiado para o CONFIG!";
+        setTimeout(() => {
+          labelEl.textContent = "Copiar lista de vendidos";
+        }, 2200);
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(codeSnippet).then(confirmCopied).catch(() => {
+          fallbackCopyText(codeSnippet, confirmCopied);
+        });
+      } else {
+        fallbackCopyText(codeSnippet, confirmCopied);
+      }
+    }
+
+    function fallbackCopyText(text, callback) {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        if (callback) callback();
+      } catch (err) {
+        alert("Lista atualizada:\n" + text);
+      }
+      document.body.removeChild(textarea);
+    }
+
+    /**
+     * ============================================================================
+     * ATUALIZAÇÃO GERAL E EVENT LISTENERS
+     * ============================================================================
+     */
+    function updateAllUI() {
+      updateStatsAndProgress();
+      renderNumbersGrid();
+      updateStickyCheckoutBar();
+    }
+
+    function setFilter(filterName) {
+      state.currentFilter = filterName;
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        const isActive = btn.dataset.filter === filterName;
+        if (isActive) {
+          btn.className =
+            "filter-btn px-3 py-1.5 rounded-lg transition text-center bg-atlanta-500 text-white shadow-sm";
+        } else {
+          btn.className =
+            "filter-btn px-3 py-1.5 rounded-lg transition text-center text-slate-300 hover:text-white";
+        }
+      });
+      renderNumbersGrid();
+    }
+
+    function initApp() {
+      // Carrega números salvos no modo demonstração (se houver)
+      loadDemoSoldFromStorage();
+
+      // Verifica se URL possui ?admin=1
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("admin") === "1") {
+        state.adminMode = true;
+        document.getElementById("admin-bar").classList.remove("hidden");
+      }
+
+      renderHeaderInfo();
+      updateAllUI();
+
+      // Eventos: Expandir/Colapsar Prêmios no Mobile
+      const btnTogglePrizes = document.getElementById("btn-toggle-prizes");
+      const prizesContainer = document.getElementById("prizes-container");
+      btnTogglePrizes.addEventListener("click", () => {
+        state.prizesExpandedMobile = !state.prizesExpandedMobile;
+        btnTogglePrizes.setAttribute("aria-expanded", String(state.prizesExpandedMobile));
+        if (state.prizesExpandedMobile) {
+          prizesContainer.classList.remove("hidden");
+        } else {
+          prizesContainer.classList.add("hidden");
+        }
+        updateTogglePrizesLabel();
+      });
+
+      // Eventos: Filtros Rápidos
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        btn.addEventListener("click", () => setFilter(btn.dataset.filter));
+      });
+
+      document.getElementById("btn-reset-filter").addEventListener("click", () => {
+        setFilter("todos");
+      });
+
+      // Eventos: Sticky Checkout Bar
+      document.getElementById("btn-clear-selection").addEventListener("click", () => {
+        state.selected.clear();
+        updateAllUI();
+      });
+
+      document.getElementById("btn-open-modal").addEventListener("click", openConfirmModal);
+
+      // Eventos: Modal (Fechar no X, Voltar, Backdrop ou tecla ESC)
+      document.getElementById("btn-close-modal-x").addEventListener("click", closeConfirmModal);
+      document.getElementById("btn-modal-back").addEventListener("click", closeConfirmModal);
+      document.getElementById("modal-backdrop").addEventListener("click", closeConfirmModal);
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeConfirmModal();
+        }
+      });
+
+      // Eventos: 5 cliques no título do clube habilitam Modo Admin
+      const clubTitleEl = document.getElementById("club-title");
+      clubTitleEl.addEventListener("click", () => {
+        state.titleClicks++;
+        clearTimeout(state.titleClickTimer);
+        state.titleClickTimer = setTimeout(() => {
+          state.titleClicks = 0;
+        }, 1800);
+
+        if (state.titleClicks >= 5) {
+          state.titleClicks = 0;
+          if (state.adminMode) {
+            disableAdminMode();
+          } else {
+            enableAdminMode();
+          }
+        }
+      });
+
+      // Eventos: Botões da Barra Admin
+      document.getElementById("btn-copy-sold").addEventListener("click", copySoldArrayToClipboard);
+
+      document.getElementById("btn-reset-demo").addEventListener("click", () => {
+        localStorage.removeItem(STORAGE_KEY_SOLD);
+        state.sold = new Set(CONFIG.numerosVendidos);
+        updateAllUI();
+      });
+
+      document.getElementById("btn-close-admin").addEventListener("click", disableAdminMode);
+    }
+
+    document.addEventListener("DOMContentLoaded", initApp);
+  </script>
+</body>
+
+</html>
