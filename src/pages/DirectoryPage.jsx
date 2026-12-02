@@ -5,6 +5,7 @@ import {
   RIFA_CONFIG,
   formatCurrencyBRL,
   formatTicketNumber,
+  getTotalPremios,
 } from '../config/rifa';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
@@ -158,8 +159,8 @@ export default function DirectoryPage() {
                 </svg>
                 <span>
                   {prizesOpenMobile
-                    ? `Ocultar os ${RIFA_CONFIG.premios.length} prêmios`
-                    : `Ver os ${RIFA_CONFIG.premios.length} prêmios da rifa`}
+                    ? `Ocultar os ${getTotalPremios()} prêmios`
+                    : `Ver os ${getTotalPremios()} prêmios da rifa`}
                 </span>
                 <svg
                   className={`w-4 h-4 transition-transform duration-200 ${
@@ -262,7 +263,7 @@ export default function DirectoryPage() {
             <div className="mt-4 pb-4 border-b border-atlanta-700/80">
               <div className="flex items-center justify-between mb-2.5">
                 <h3 className="text-xs font-bold text-slate-300 tracking-wide">
-                  Premiação Oficial da Rifa ({RIFA_CONFIG.premios.length} prêmios)
+                  Premiação Oficial da Rifa ({getTotalPremios()} prêmios)
                 </h3>
                 <span className="text-[11px] text-slate-400">
                   Sorteio em {RIFA_CONFIG.dataResultado} às {RIFA_CONFIG.horarioResultado}
