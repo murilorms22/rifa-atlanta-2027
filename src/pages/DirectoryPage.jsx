@@ -4,7 +4,8 @@ import { supabase } from '../lib/supabase';
 import {
   RIFA_CONFIG,
   formatCurrencyBRL,
-  formatTicketNumber,
+  formatarFaixasTexto,
+  getNumerosAtleta,
   getTotalPremios,
 } from '../config/rifa';
 import Header from '../components/Header';
@@ -42,7 +43,7 @@ export default function DirectoryPage() {
         const [vendRes, rifasRes] = await Promise.all([
           supabase
             .from('vendedores')
-            .select('slug, nome, equipe, whatsapp, inicio, fim')
+            .select('slug, nome, equipe, whatsapp, inicio, fim, faixas')
             .order('inicio', { ascending: true }),
           supabase.from('rifas_vendidas').select('numero, vendedor_slug'),
         ]);
@@ -103,7 +104,7 @@ export default function DirectoryPage() {
 
       const nameNorm = normalizeSearchText(v.nome);
       const slugNorm = normalizeSearchText(v.slug);
-      const rangeStr = `${formatTicketNumber(v.inicio)} ${formatTicketNumber(v.fim)}`;
+      const rangeStr = normalizeSearchText(formatarFaixasTexto(v));
 
       return (
         nameNorm.includes(normalizedQuery) ||
@@ -388,17 +389,20 @@ export default function DirectoryPage() {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mt-5">
               {filteredVendedores.map((atleta) => {
-                const rangeStart = formatTicketNumber(atleta.inicio);
-                const rangeEnd = formatTicketNumber(atleta.fim);
-                const totalCotas = atleta.fim - atleta.inicio + 1;
+                const numerosDoAtleta = getNumerosAtleta(atleta);
+                const totalCotas = numerosDoAtleta.length;
+                const faixasTexto = formatarFaixasTexto(atleta);
 
                 let soldInAthleteRange = 0;
-                for (let n = atleta.inicio; n <= atleta.fim; n += 1) {
+                for (const n of numerosDoAtleta) {
                   if (soldNumbers.has(n)) soldInAthleteRange += 1;
                 }
 
                 const availCount = Math.max(0, totalCotas - soldInAthleteRange);
-                const soldPercent = Math.round((soldInAthleteRange / totalCotas) * 100);
+                const soldPercent =
+                  totalCotas > 0
+                    ? Math.round((soldInAthleteRange / totalCotas) * 100)
+                    : 0;
                 const isFem = atleta.equipe === 'Feminino';
 
                 return (
@@ -407,7 +411,7 @@ export default function DirectoryPage() {
                     to={`/${atleta.slug}`}
                     className="group relative rounded-2xl bg-atlanta-950/90 hover:bg-atlanta-800/80 border border-atlanta-700/90 hover:border-atlanta-400/70 p-4 sm:p-5 transition-all duration-200 shadow-lg hover:shadow-atlanta-950/50 flex flex-col justify-between gap-3"
                   >
-                    <div className="flex items-start justify-between gap-3">
+                    <div className="flex flex-wrap items-start justify-between gap-2.5">
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="w-11 h-11 rounded-xl bg-atlanta-400/15 border border-atlanta-400/40 text-atlanta-400 group-hover:bg-atlanta-400 group-hover:text-atlanta-950 transition flex items-center justify-center font-display italic font-extrabold text-xl shrink-0">
                           {atleta.nome.charAt(0).toUpperCase()}
@@ -433,8 +437,8 @@ export default function DirectoryPage() {
                         </div>
                       </div>
 
-                      <span className="shrink-0 px-2.5 py-1 rounded-lg bg-atlanta-900 border border-atlanta-700 text-xs font-extrabold text-atlanta-300 whitespace-nowrap">
-                        {rangeStart} a {rangeEnd}
+                      <span className="px-2.5 py-1 rounded-lg bg-atlanta-900 border border-atlanta-700 text-xs font-extrabold text-atlanta-300 leading-snug">
+                        {faixasTexto}
                       </span>
                     </div>
 

@@ -41,9 +41,64 @@ export function getTotalPremios() {
   );
 }
 
-// Formata todos os números sempre com 4 dígitos (0001 a 1160)
+// Formata todos os números sempre com 4 dígitos (0001 a 1180+)
 export function formatTicketNumber(num) {
   return String(num).padStart(4, '0');
+}
+
+// Retorna as faixas válidas do atleta a partir do JSONB `faixas` ou faz fallback para `inicio`/`fim`
+export function getFaixasAtleta(vendedor) {
+  if (!vendedor) return [];
+
+  if (Array.isArray(vendedor.faixas) && vendedor.faixas.length > 0) {
+    const validFaixas = vendedor.faixas
+      .map((f) => ({
+        inicio: Number(f?.inicio),
+        fim: Number(f?.fim),
+      }))
+      .filter(
+        (f) =>
+          Number.isInteger(f.inicio) &&
+          Number.isInteger(f.fim) &&
+          f.fim >= f.inicio
+      );
+
+    if (validFaixas.length > 0) {
+      return validFaixas;
+    }
+  }
+
+  const inicio = Number(vendedor.inicio);
+  const fim = Number(vendedor.fim);
+  if (Number.isInteger(inicio) && Number.isInteger(fim) && fim >= inicio) {
+    return [{ inicio, fim }];
+  }
+
+  return [];
+}
+
+// Percorre todas as faixas do atleta e retorna um único array ordenado de números inteiros
+export function getNumerosAtleta(vendedor) {
+  const faixas = getFaixasAtleta(vendedor);
+  const numerosSet = new Set();
+
+  for (const { inicio, fim } of faixas) {
+    for (let n = inicio; n <= fim; n += 1) {
+      numerosSet.add(n);
+    }
+  }
+
+  return Array.from(numerosSet).sort((a, b) => a - b);
+}
+
+// Formata todas as faixas do atleta com 4 dígitos unidas por " e "
+export function formatarFaixasTexto(vendedor) {
+  return getFaixasAtleta(vendedor)
+    .map(
+      ({ inicio, fim }) =>
+        `${formatTicketNumber(inicio)} a ${formatTicketNumber(fim)}`
+    )
+    .join(' e ');
 }
 
 // Formata valor monetário em Real brasileiro (R$ XX,XX)

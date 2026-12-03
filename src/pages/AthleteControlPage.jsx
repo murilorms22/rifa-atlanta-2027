@@ -5,6 +5,9 @@ import {
   RIFA_CONFIG,
   formatCurrencyBRL,
   formatTicketNumber,
+  formatarFaixasTexto,
+  getFaixasAtleta,
+  getNumerosAtleta,
 } from '../config/rifa';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
@@ -43,12 +46,18 @@ export default function AthleteControlPage() {
   const [feedbackSuccess, setFeedbackSuccess] = useState('');
   const [feedbackError, setFeedbackError] = useState('');
 
-  const fetchSavedSalesForRange = useCallback(async (inicio, fim) => {
+  const fetchSavedSalesForNumbers = useCallback(async (numerosDoAtleta) => {
+    if (!Array.isArray(numerosDoAtleta) || numerosDoAtleta.length === 0) {
+      setSavedSales([]);
+      return [];
+    }
+
+    const numerosSet = new Set(numerosDoAtleta);
+
     const { data, error } = await supabase
       .from('rifas_vendidas')
       .select('numero, comprador_nome, vendedor_slug, created_at')
-      .gte('numero', inicio)
-      .lte('numero', fim)
+      .in('numero', numerosDoAtleta)
       .order('numero', { ascending: true });
 
     if (error) throw error;
@@ -59,7 +68,7 @@ export default function AthleteControlPage() {
         comprador_nome: String(row.comprador_nome || row.comprador || '').trim(),
         created_at: row.created_at || null,
       }))
-      .filter((row) => row.numero >= inicio && row.numero <= fim);
+      .filter((row) => numerosSet.has(row.numero));
 
     setSavedSales(validRows);
     return validRows;
@@ -91,7 +100,7 @@ export default function AthleteControlPage() {
       try {
         const { data: vendData, error: vendErr } = await supabase
           .from('vendedores')
-          .select('slug, nome, equipe, whatsapp, inicio, fim')
+          .select('slug, nome, equipe, whatsapp, inicio, fim, faixas')
           .eq('slug', cleanSlug)
           .maybeSingle();
 
@@ -105,7 +114,8 @@ export default function AthleteControlPage() {
           return;
         }
 
-        await fetchSavedSalesForRange(vendData.inicio, vendData.fim);
+        const numerosDoAtleta = getNumerosAtleta(vendData);
+        await fetchSavedSalesForNumbers(numerosDoAtleta);
 
         if (!isMounted) return;
 
@@ -149,15 +159,10 @@ export default function AthleteControlPage() {
     return () => {
       isMounted = false;
     };
-  }, [cleanSlug, fetchSavedSalesForRange]);
+  }, [cleanSlug, fetchSavedSalesForNumbers]);
 
   const numbersList = useMemo(() => {
-    if (!vendedor) return [];
-    const list = [];
-    for (let n = vendedor.inicio; n <= vendedor.fim; n += 1) {
-      list.push(n);
-    }
-    return list;
+    return getNumerosAtleta(vendedor);
   }, [vendedor]);
 
   // Conjunto de números já vendidos (bloqueados na grade)
@@ -294,7 +299,7 @@ export default function AthleteControlPage() {
       if (error) throw error;
 
       // Atualiza os dados buscando novamente em rifas_vendidas
-      await fetchSavedSalesForRange(vendedor.inicio, vendedor.fim);
+      await fetchSavedSalesForNumbers(numbersList);
 
       // Limpa apenas a seleção atual e o campo nomeComprador
       setSelectedBatchSet(new Set());
@@ -336,7 +341,7 @@ export default function AthleteControlPage() {
 
       if (error) throw error;
 
-      await fetchSavedSalesForRange(vendedor.inicio, vendedor.fim);
+      await fetchSavedSalesForNumbers(numbersList);
       setFeedbackSuccess(
         `Baixa do número ${formatted} cancelada com sucesso. O número voltou a ficar disponível.`
       );
@@ -410,9 +415,9 @@ export default function AthleteControlPage() {
     );
   }
 
-  const rangeStartFormatted = formatTicketNumber(vendedor.inicio);
-  const rangeEndFormatted = formatTicketNumber(vendedor.fim);
-  const totalCotas = vendedor.fim - vendedor.inicio + 1;
+  const faixasTexto = formatarFaixasTexto(vendedor);
+  const temMultiplasFaixas = getFaixasAtleta(vendedor).length > 1;
+  const totalCotas = numbersList.length;
   const soldCount = soldNumbersMap.size;
   const availableCount = Math.max(0, totalCotas - soldCount);
   const totalArrecadado = soldCount * RIFA_CONFIG.valorCota;
@@ -455,7 +460,7 @@ export default function AthleteControlPage() {
                   {vendedor.nome}
                 </h2>
                 <p className="text-xs text-slate-400">
-                  Faixa {rangeStartFormatted} a {rangeEndFormatted} • Equipe{' '}
+                  {temMultiplasFaixas ? 'Faixas' : 'Faixa'} {faixasTexto} • Equipe{' '}
                   {vendedor.equipe}
                 </p>
               </div>
@@ -555,10 +560,8 @@ export default function AthleteControlPage() {
                 Controle de {vendedor.nome}
               </h2>
               <p className="text-xs text-slate-300">
-                Faixa exclusiva:{' '}
-                <strong className="text-atlanta-400">
-                  {rangeStartFormatted} a {rangeEndFormatted}
-                </strong>
+                {temMultiplasFaixas ? 'Faixas exclusivas:' : 'Faixa exclusiva:'}{' '}
+                <strong className="text-atlanta-400">{faixasTexto}</strong>
               </p>
             </div>
 

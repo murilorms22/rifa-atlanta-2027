@@ -6,6 +6,9 @@ import {
   cleanPhoneForWhatsApp,
   formatCurrencyBRL,
   formatTicketNumber,
+  formatarFaixasTexto,
+  getFaixasAtleta,
+  getNumerosAtleta,
   getTotalPremios,
 } from '../config/rifa';
 import Header from '../components/Header';
@@ -47,7 +50,7 @@ export default function AthletePage() {
         // Busca correspondência exata pelo slug na tabela vendedores
         const { data: vendData, error: vendErr } = await supabase
           .from('vendedores')
-          .select('slug, nome, equipe, whatsapp, inicio, fim')
+          .select('slug, nome, equipe, whatsapp, inicio, fim, faixas')
           .eq('slug', cleanSlug)
           .maybeSingle();
 
@@ -62,28 +65,32 @@ export default function AthletePage() {
           return;
         }
 
-        // Busca rifas vendidas exclusivamente na faixa do atleta (inicio a fim)
-        const { data: rifasData, error: rifasErr } = await supabase
-          .from('rifas_vendidas')
-          .select('numero, vendedor_slug')
-          .gte('numero', vendData.inicio)
-          .lte('numero', vendData.fim);
+        const numerosDoAtleta = getNumerosAtleta(vendData);
+        const numerosAtletaSet = new Set(numerosDoAtleta);
 
-        if (rifasErr) throw rifasErr;
+        // Busca rifas vendidas considerando todas as faixas do atleta
+        let rifasData = [];
+        if (numerosDoAtleta.length > 0) {
+          const { data, error: rifasErr } = await supabase
+            .from('rifas_vendidas')
+            .select('numero, vendedor_slug')
+            .in('numero', numerosDoAtleta);
+
+          if (rifasErr) throw rifasErr;
+          rifasData = data || [];
+        }
 
         if (!isMounted) return;
 
         setVendedor(vendData);
         const soldNumbers = new Set(
-          (rifasData || [])
+          rifasData
             .map((r) => Number(r.numero))
-            .filter((n) => n >= vendData.inicio && n <= vendData.fim)
+            .filter((n) => numerosAtletaSet.has(n))
         );
         setSoldSet(soldNumbers);
 
-        const rangeStr = `${formatTicketNumber(vendData.inicio)} a ${formatTicketNumber(
-          vendData.fim
-        )}`;
+        const rangeStr = formatarFaixasTexto(vendData);
         document.title = `Rifa Oficial — ${vendData.nome} (${rangeStr}) | ${RIFA_CONFIG.clube}`;
       } catch (err) {
         console.error('Erro ao carregar página do atleta:', err);
@@ -126,12 +133,7 @@ export default function AthletePage() {
   }, [modalOpen]);
 
   const numbersList = useMemo(() => {
-    if (!vendedor) return [];
-    const list = [];
-    for (let n = vendedor.inicio; n <= vendedor.fim; n += 1) {
-      list.push(n);
-    }
-    return list;
+    return getNumerosAtleta(vendedor);
   }, [vendedor]);
 
   const visibleNumbers = useMemo(() => {
@@ -276,13 +278,14 @@ export default function AthletePage() {
     );
   }
 
-  const totalCotas = vendedor.fim - vendedor.inicio + 1;
+  const totalCotas = numbersList.length;
   const soldCount = soldSet.size;
   const selectedCount = selectedSet.size;
   const availableCount = Math.max(0, totalCotas - soldCount);
-  const soldPercent = Math.round((soldCount / totalCotas) * 100);
-  const rangeStartFormatted = formatTicketNumber(vendedor.inicio);
-  const rangeEndFormatted = formatTicketNumber(vendedor.fim);
+  const soldPercent =
+    totalCotas > 0 ? Math.round((soldCount / totalCotas) * 100) : 0;
+  const faixasTexto = formatarFaixasTexto(vendedor);
+  const temMultiplasFaixas = getFaixasAtleta(vendedor).length > 1;
   const artigoAtleta =
     vendedor.equipe === 'Feminino' ? 'à atleta' : 'ao atleta';
 
@@ -329,9 +332,9 @@ export default function AthletePage() {
               </h2>
 
               <p className="text-xs text-slate-300 mt-1">
-                Números exclusivos da faixa{' '}
+                Números exclusivos {temMultiplasFaixas ? 'das faixas' : 'da faixa'}{' '}
                 <strong className="text-atlanta-300 font-bold">
-                  {rangeStartFormatted} a {rangeEndFormatted}
+                  {faixasTexto}
                 </strong>{' '}
                 • {RIFA_CONFIG.clube} ({RIFA_CONFIG.cidade})
               </p>
@@ -780,7 +783,7 @@ export default function AthletePage() {
                 <span className="inline-flex items-center gap-1.5 text-atlanta-400 font-extrabold">
                   <span>{vendedor.nome}</span>
                   <span className="text-[11px] text-slate-400 font-medium">
-                    ({rangeStartFormatted} a {rangeEndFormatted})
+                    ({faixasTexto})
                   </span>
                 </span>
               </div>
