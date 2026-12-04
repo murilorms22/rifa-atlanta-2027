@@ -37,7 +37,7 @@ export const RIFA_CONFIG = {
     },
     { descricao: 'Cesta de Natal', quantidade: 1 },
     { descricao: '1 mês de academia - Atlanta Fitness Club', quantidade: 1 },
-    { descricao: 'Kit de doces - Biellemann Restaurante e Confeitaria', quantidade: 1 },
+    { descricao: 'Torta de Bolacha para retirada dia 24/12 - Bielemann Restaurante e Confeitaria', quantidade: 1 },
     { descricao: '1 mês de Pilates - Centro de Treinamento Energym (1x na semana)', quantidade: 1 },
     { descricao: 'Sanduicheira', quantidade: 1 },
     { descricao: 'Massageador Elétrico', quantidade: 1 },
