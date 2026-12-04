@@ -11,7 +11,7 @@ export const RIFA_CONFIG = {
   dataResultado: '23/12/2026',
   horarioResultado: '19h00',
   descricaoBreve:
-    'Toda a arrecadação desta rifa será destinada a custear o transporte e a hospedagem dos atletas do Atlanta Voleibol (Pelotas/RS) na disputa do Campeonato Estadual em Santa Maria. Cada número custa R$ 10,00 e concorre a todos os 17 prêmios abaixo!',
+    'Toda a arrecadação desta rifa será destinada a custear o transporte e a hospedagem dos atletas do Atlanta Voleibol (Pelotas/RS) na disputa do Campeonato Estadual em Santa Maria. Cada número custa R$ 10,00 e concorre a todos os 23 prêmios abaixo!',
 
   // Lista oficial de prêmios da rifa (sem ordem de classificação — todos com o mesmo peso)
   premios: [
@@ -35,10 +35,16 @@ export const RIFA_CONFIG = {
       quantidade: 2,
       observacao: '2 prêmios individuais',
     },
+    { descricao: 'Cesta de Natal', quantidade: 1 },
+    { descricao: '1 mês de academia - Atlanta Fitness Club', quantidade: 1 },
+    { descricao: 'Kit de doces - Biellemann Restaurante e Confeitaria', quantidade: 1 },
+    { descricao: '1 mês de Pilates - Centro de Treinamento Energym (1x na semana)', quantidade: 1 },
+    { descricao: 'Sanduicheira', quantidade: 1 },
+    { descricao: 'Massageador Elétrico', quantidade: 1 },
   ],
 };
 
-// Soma a quantidade total de prêmios sorteados (17 prêmios no total)
+// Soma a quantidade total de prêmios sorteados (23 prêmios no total)
 export function getTotalPremios() {
   return RIFA_CONFIG.premios.reduce(
     (total, premio) => total + (premio.quantidade || 1),
