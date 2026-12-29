@@ -59,7 +59,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .num-btn,
-  * {
+  *:not(.sorteador-motion) {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }

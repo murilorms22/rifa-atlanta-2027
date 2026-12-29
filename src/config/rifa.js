@@ -120,6 +120,34 @@ export function formatCurrencyBRL(value) {
   });
 }
 
+export const PIN_SORTEADOR = '9999';
+
+export const PREMIOS_SORTEIO = [
+  "Kit com 4 Biscoitos Natalinos Artesanais (@vanessadocesartes)",
+  "Combo Corte de Cabelo + Barba (1/5)",
+  "1 mês de academia - Atlanta Fitness Club",
+  "Aplicação de Body Piercing",
+  "Sanduicheira",
+  "Lavagem ou secagem na Lavup no Guanabara (1/2)",
+  "Phone Bag Artesanal em Crochê",
+  "Torta de Bolacha para retirada dia 24/12 - Bielemann Restaurante e Confeitaria",
+  "Combo Corte de Cabelo + Barba (2/5)",
+  "Cadeira de Praia",
+  "Vale-Compras de R$ 50,00 na Benayá",
+  "Cesta de Café Colonial",
+  "Combo Corte de Cabelo + Barba (3/5)",
+  "Massageador Elétrico",
+  "Bolsa Artesanal de Miçangas",
+  "Vale-Desconto em Consulta Nutricional",
+  "Lavagem ou secagem na Lavup no Guanabara (2/2)",
+  "Combo Corte de Cabelo + Barba (4/5)",
+  "Bolsa Baguete Artesanal em Crochê",
+  "1 mês de Pilates - Centro de Treinamento Energym (1x na semana)",
+  "Garrafa Térmica",
+  "Combo Corte de Cabelo + Barba (5/5)",
+  "Cesta de Natal",
+];
+
 // Extrai apenas dígitos do telefone para montar o link wa.me
 export function cleanPhoneForWhatsApp(phone) {
   return String(phone || '').replace(/\D/g, '');
